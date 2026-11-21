@@ -96,3 +96,61 @@ CREATE TABLE FreelancerService (
     CONSTRAINT FK_FreelancerService_service FOREIGN KEY (service_id) REFERENCES AIService (service_id),
     CONSTRAINT CK_FreelancerService_price CHECK (price > 0)
 );
+
+CREATE TABLE Project (
+    project_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id INTEGER NOT NULL,
+    service_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    budget REAL NOT NULL,
+    posted_date TEXT NOT NULL DEFAULT CURRENT_DATE,
+    deadline TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Open',
+    CONSTRAINT FK_Project_client FOREIGN KEY (client_id) REFERENCES Client (client_id),
+    CONSTRAINT FK_Project_service FOREIGN KEY (service_id) REFERENCES AIService (service_id),
+    CONSTRAINT CK_Project_budget CHECK (budget > 0),
+    CONSTRAINT CK_Project_status CHECK (status IN ('Open', 'In Progress', 'Completed', 'Cancelled'))
+);
+
+CREATE TABLE ProjectSkill (
+    project_id INTEGER NOT NULL,
+    skill_id INTEGER NOT NULL,
+    CONSTRAINT PK_ProjectSkill PRIMARY KEY (project_id, skill_id),
+    CONSTRAINT FK_ProjectSkill_project FOREIGN KEY (project_id) REFERENCES Project (project_id),
+    CONSTRAINT FK_ProjectSkill_skill FOREIGN KEY (skill_id) REFERENCES AISkill (skill_id)
+);
+
+CREATE TABLE Proposal (
+    proposal_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    freelancer_id INTEGER NOT NULL,
+    bid_amount REAL NOT NULL,
+    estimated_days INTEGER NOT NULL,
+    cover_letter TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Pending',
+    submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- A freelancer may bid only once on a project.
+    CONSTRAINT UQ_Proposal_project_freelancer UNIQUE (project_id, freelancer_id),
+    CONSTRAINT FK_Proposal_project FOREIGN KEY (project_id) REFERENCES Project (project_id),
+    CONSTRAINT FK_Proposal_freelancer FOREIGN KEY (freelancer_id) REFERENCES Freelancer (freelancer_id),
+    CONSTRAINT CK_Proposal_bid CHECK (bid_amount > 0),
+    CONSTRAINT CK_Proposal_days CHECK (estimated_days > 0),
+    CONSTRAINT CK_Proposal_status CHECK (status IN ('Pending', 'Accepted', 'Rejected', 'Withdrawn'))
+);
+
+CREATE TABLE Assignment (
+    assignment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    proposal_id INTEGER NOT NULL,
+    agreed_amount REAL NOT NULL,
+    platform_fee REAL NOT NULL,
+    start_date TEXT NOT NULL DEFAULT CURRENT_DATE,
+    end_date TEXT,
+    CONSTRAINT UQ_Assignment_project UNIQUE (project_id),
+    CONSTRAINT UQ_Assignment_proposal UNIQUE (proposal_id),
+    CONSTRAINT FK_Assignment_project FOREIGN KEY (project_id) REFERENCES Project (project_id),
+    CONSTRAINT FK_Assignment_proposal FOREIGN KEY (proposal_id) REFERENCES Proposal (proposal_id),
+    CONSTRAINT CK_Assignment_amount CHECK (agreed_amount > 0),
+    CONSTRAINT CK_Assignment_fee CHECK (platform_fee >= 0)
+);
