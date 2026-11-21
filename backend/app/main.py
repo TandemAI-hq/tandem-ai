@@ -1,0 +1,51 @@
+"""The web application"""
+
+import os
+from collections.abc import Iterator
+from typing import Any
+
+from litestar import Litestar, Request, Response, Router
+from litestar.di import Provide
+
+from app import config, db
+from app.db import DbRuleError, NotOwnerError
+from app.security import jwt_auth
+
+
+def provide_conn() -> Iterator[Any]:
+    """Gives each request its own database connection.    """
+    conn = db.connect()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def handle_rule_error(_: Request, error: DbRuleError) -> Response[dict]:
+    """Turn a broken rule into a clear reply"""
+    if isinstance(error, NotOwnerError):
+        status_code = 403
+    else:
+        status_code = 400
+    return Response({"status_code": status_code, "detail": str(error)}, status_code=status_code)
+
+
+ROUTE_HANDLERS = [
+]
+
+
+def create_app() -> Litestar:
+    api = Router(path="/api", route_handlers=ROUTE_HANDLERS)
+    return Litestar(
+        route_handlers=[api],
+        dependencies={"conn": Provide(provide_conn)},
+        exception_handlers={DbRuleError: handle_rule_error},
+        on_app_init=[jwt_auth.on_app_init],
+    )
+
+
+app = create_app()

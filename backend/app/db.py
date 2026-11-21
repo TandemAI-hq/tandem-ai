@@ -15,6 +15,10 @@ class DbRuleError(Exception):
     """A rule was broken"""
 
 
+class NotOwnerError(DbRuleError):
+    """Illegal access; tried to act on aother person's record"""
+
+
 # Connecting
 
 def connect(path: str | None = None):
