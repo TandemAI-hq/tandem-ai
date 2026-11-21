@@ -8,3 +8,8 @@ __pycache__/
 frontend/node_modules/
 frontend/.svelte-kit/
 frontend/build/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example

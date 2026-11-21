@@ -8,3 +8,6 @@ PROJECT_DIR = BACKEND_DIR.parent
 
 # Automatically genrtaed SQLite db file on first start
 DB_PATH = os.environ.get("DB_PATH", str(BACKEND_DIR / "data" / "platform.db"))
+
+# Secret used to sign login tokens
+JWT_SECRET = os.environ.get("JWT_SECRET", "dev-only-secret-change-me-please-32chars")

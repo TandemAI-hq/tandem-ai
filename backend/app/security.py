@@ -34,3 +34,70 @@ def verify_password(plain: str, stored: str) -> bool:
         return False
     # compare_digest avoids leaking how many characters matched through timing.
     return hmac.compare_digest(digest.hex(), digest_hex)
+
+
+# The logged-in user
+
+@dataclass
+class CurrentUser:
+    account_id: int
+    email: str
+    role: str # freelancer | client | admin | manager
+    freelancer_id: int | None # set when role is freelancer
+    client_id: int | None # set when role is client
+    staff_id: int | None # set when role is admin or manager
+    display_name: str
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def load_user(conn, account_id: int) -> CurrentUser | None:
+    """Read a user from the database. Returns None if missing or deactivated."""
+    row = db.query_one(
+        conn,
+        """
+        SELECT ua.account_id, ua.email, ua.role, ua.is_active,
+               f.freelancer_id, c.client_id, s.staff_id,
+               COALESCE(f.full_name, c.contact_name, s.full_name, ua.email) AS display_name
+          FROM UserAccount ua
+          LEFT JOIN Freelancer f ON f.account_id = ua.account_id
+          LEFT JOIN Client c     ON c.account_id = ua.account_id
+          LEFT JOIN Staff s      ON s.account_id = ua.account_id
+         WHERE ua.account_id = ?
+        """,
+        (account_id,),
+    )
+    if row is None or not row["is_active"]:
+        return None
+    return CurrentUser(
+        account_id=row["account_id"],
+        email=row["email"],
+        role=row["role"],
+        freelancer_id=row["freelancer_id"],
+        client_id=row["client_id"],
+        staff_id=row["staff_id"],
+        display_name=row["display_name"],
+    )
+
+
+# Sessions: a signed token kept in an HTTP-only cookie
+
+def _retrieve_user(token: Token, connection: ASGIConnection) -> CurrentUser | None:
+    """Called on every request that carries a token.    """
+    conn = db.connect()
+    try:
+        return load_user(conn, int(token.sub))
+    except ValueError:
+        return None
+    finally:
+        conn.close()
+
+
+jwt_auth = JWTCookieAuth[CurrentUser, Token](
+    retrieve_user_handler=_retrieve_user,
+    token_secret=config.JWT_SECRET,
+    default_token_expiration=timedelta(hours=1),
+    # Routes that must work without being logged in.
+    exclude=["/api/auth/login", "/api/auth/register", "/schema"],
+)
