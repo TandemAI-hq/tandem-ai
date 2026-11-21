@@ -47,3 +47,30 @@ CREATE TABLE Staff (
     CONSTRAINT UQ_Staff_account UNIQUE (account_id),
     CONSTRAINT FK_Staff_account FOREIGN KEY (account_id) REFERENCES UserAccount (account_id)
 );
+
+CREATE TABLE SkillCategory (
+    category_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category_name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    CONSTRAINT UQ_SkillCategory_name UNIQUE (category_name)
+);
+
+CREATE TABLE AISkill (
+    skill_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category_id INTEGER NOT NULL,
+    skill_name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    CONSTRAINT UQ_AISkill_name UNIQUE (skill_name),
+    CONSTRAINT FK_AISkill_category FOREIGN KEY (category_id) REFERENCES SkillCategory (category_id)
+);
+
+CREATE TABLE AIService (
+    service_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category_id INTEGER NOT NULL,
+    service_name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    base_price REAL NOT NULL,
+    CONSTRAINT UQ_AIService_name UNIQUE (service_name),
+    CONSTRAINT FK_AIService_category FOREIGN KEY (category_id) REFERENCES SkillCategory (category_id),
+    CONSTRAINT CK_AIService_price CHECK (base_price > 0)
+);
