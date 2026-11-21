@@ -37,3 +37,62 @@ def query_one(conn, sql: str, params=()) -> dict | None:
     """Run a SELECT and return the first row, or None when there is none."""
     rows = query(conn, sql, params)
     return rows[0] if rows else None
+
+
+def execute(conn, sql: str, params=()) -> int:
+    """Run an INSERT, UPDATE or DELETE. Returns the id of the inserted row for an INSERT, otherwise 0"""
+    is_insert = sql.lstrip().upper().startswith("INSERT")
+    try:
+        cursor = conn.execute(sql, tuple(params))
+    except Exception as error:  # the exception class depends on the engine
+        translated = _translate_error(error)
+        if translated is None:
+            raise
+        raise translated from error
+
+    return cursor.lastrowid if is_insert else 0
+
+
+# Turning database errors into readable messages
+
+# Friendly messages for UNIQUE constraints
+_UNIQUE_MESSAGES = {
+    "UserAccount.email": "An account with this email already exists",
+    "Proposal.project_id, Proposal.freelancer_id": "You have already submitted a proposal for this project",
+    "Assignment.project_id": "This project already has an assigned freelancer",
+    "Assignment.proposal_id": "This proposal has already been accepted",
+}
+
+def _translate_error(error: Exception) -> DbRuleError | None:
+    """Turn a database error into a DbRuleError with a readable message.
+
+    Returns None when the error is not a rule violation
+    """
+    if not isinstance(error, sqlite3.IntegrityError):
+        return None
+
+    message = str(error)
+    if message.startswith("UNIQUE constraint failed: "):
+        columns = message.removeprefix("UNIQUE constraint failed: ")
+        return DbRuleError(_UNIQUE_MESSAGES.get(columns, "This record already exists"))
+    if message.startswith("CHECK constraint failed"):
+        return DbRuleError("One of the values is not allowed (" + message.split(": ")[-1] + ")")
+    if message.startswith("FOREIGN KEY constraint failed"):
+        return DbRuleError("This refers to a record that does not exist, or the record is still in use")
+    if message.startswith("NOT NULL constraint failed"):
+        return DbRuleError("A required value is missing (" + message.split(": ")[-1] + ")")
+    # Anything else is the text of a RAISE(ABORT, 'SOMETHUNG') inside a trigger.
+    return DbRuleError(message)
+
+
+# Transactions
+
+@contextmanager
+def transaction(conn):
+    try:
+        yield conn
+    except Exception:
+        conn.rollback()
+        raise
+    else:
+        conn.commit()
