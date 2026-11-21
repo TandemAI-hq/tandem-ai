@@ -1,0 +1,233 @@
+/*
+  Material Design 3 styles for the app.
+
+  Colours are NOT written here. lib/theme.svelte.ts generates a full
+  Material 3 colour scheme from the chosen seed colour, for light or dark,
+  and publishes it as --md-sys-color-* variables. Everything below (and every
+  Material Web component) reads those variables, so switching theme or mode
+  recolours the whole app at once.
+
+  What IS defined here:
+    * typography: the Material type scale, set in Roboto
+    * shape: the Material corner sizes
+    * layout helpers and the few things Material Web has no component for
+      (cards, data tables, static chips)
+*/
+
+@import '@fontsource/roboto/400.css';
+@import '@fontsource/roboto/500.css';
+@import '@fontsource/roboto/700.css';
+@import 'material-symbols/outlined.css';
+
+:root {
+	/* Typeface for every Material Web component and for our own text. */
+	--md-ref-typeface-brand: 'Roboto', system-ui, sans-serif;
+	--md-ref-typeface-plain: 'Roboto', system-ui, sans-serif;
+
+	/* Material shape scale */
+	--shape-xs: 4px;
+	--shape-sm: 8px;
+	--shape-md: 12px;
+	--shape-lg: 16px;
+	--shape-xl: 28px;
+	--shape-full: 999px;
+
+	/* Spacing on a 4px grid */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.5rem;
+	--space-6: 2rem;
+	--space-7: 3rem;
+
+	--drawer-width: 17.5rem;
+
+	/* Fallback colours (the indigo light scheme) for the instant before the
+	   theme script runs. theme.svelte.ts overwrites all of these. */
+	--md-sys-color-primary: #515b92;
+	--md-sys-color-on-primary: #ffffff;
+	--md-sys-color-surface: #fbf8ff;
+	--md-sys-color-on-surface: #1b1b21;
+	--md-sys-color-on-surface-variant: #46464f;
+	--md-sys-color-surface-container-low: #f5f2fa;
+	--md-sys-color-surface-container: #efedf4;
+	--md-sys-color-outline: #767680;
+	--md-sys-color-outline-variant: #c7c5d0;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--md-sys-color-surface);
+	color: var(--md-sys-color-on-surface);
+	font-family: var(--md-ref-typeface-plain);
+	/* body-large */
+	font-size: 1rem;
+	line-height: 1.5rem;
+	letter-spacing: 0.03em;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Material type scale ---------- */
+
+h1,
+h2,
+h3,
+p {
+	margin: 0;
+}
+
+/* headline-medium */
+h1 {
+	font-size: 1.75rem;
+	line-height: 2.25rem;
+	font-weight: 400;
+	letter-spacing: 0;
+	text-wrap: balance;
+}
+
+/* title-large */
+h2 {
+	font-size: 1.375rem;
+	line-height: 1.75rem;
+	font-weight: 400;
+	letter-spacing: 0;
+}
+
+/* title-medium */
+h3 {
+	font-size: 1rem;
+	line-height: 1.5rem;
+	font-weight: 500;
+	letter-spacing: 0.009em;
+}
+
+/* display-small, for the landing page headline */
+.display {
+	font-size: clamp(2.25rem, 5vw, 3.5625rem);
+	line-height: 1.12;
+	font-weight: 400;
+	letter-spacing: -0.01em;
+}
+
+/* body-medium */
+.small {
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	letter-spacing: 0.018em;
+}
+
+/* label-large */
+label,
+.label {
+	display: block;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	font-weight: 500;
+	letter-spacing: 0.007em;
+	color: var(--md-sys-color-on-surface);
+	margin-bottom: var(--space-2);
+}
+
+.muted {
+	color: var(--md-sys-color-on-surface-variant);
+}
+
+a {
+	color: var(--md-sys-color-primary);
+	text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+	outline: 3px solid var(--md-sys-color-secondary);
+	outline-offset: 2px;
+	border-radius: var(--shape-xs);
+}
+
+.num {
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.nowrap {
+	white-space: nowrap;
+}
+
+.prose {
+	max-width: 68ch;
+	white-space: pre-line;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+/* ---------- Layout helpers ---------- */
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+}
+
+.stack-lg {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	flex-wrap: wrap;
+}
+
+.row-between {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+	flex-wrap: wrap;
+}
+
+.grid-2 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+	gap: var(--space-4);
+}
+
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	gap: var(--space-4);
+}
+
+/* A two-column page: main content and a narrower side column. */
+.split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 22rem;
+	gap: var(--space-5);
+	align-items: start;
+}
+
+@media (max-width: 68rem) {
+	.split {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.narrow {
+	max-width: 46rem;
+}

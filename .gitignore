@@ -3,3 +3,8 @@ backend/.venv/
 backend/data/
 __pycache__/
 .pytest_cache/
+
+# Front end
+frontend/node_modules/
+frontend/.svelte-kit/
+frontend/build/
