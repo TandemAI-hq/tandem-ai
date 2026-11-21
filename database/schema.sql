@@ -74,3 +74,25 @@ CREATE TABLE AIService (
     CONSTRAINT FK_AIService_category FOREIGN KEY (category_id) REFERENCES SkillCategory (category_id),
     CONSTRAINT CK_AIService_price CHECK (base_price > 0)
 );
+
+-- A freelancer can have many skills (M:N).
+CREATE TABLE FreelancerSkill (
+    freelancer_id INTEGER NOT NULL,
+    skill_id INTEGER NOT NULL,
+    proficiency TEXT NOT NULL DEFAULT 'Intermediate',
+    CONSTRAINT PK_FreelancerSkill PRIMARY KEY (freelancer_id, skill_id),
+    CONSTRAINT FK_FreelancerSkill_freelancer FOREIGN KEY (freelancer_id) REFERENCES Freelancer (freelancer_id),
+    CONSTRAINT FK_FreelancerSkill_skill FOREIGN KEY (skill_id) REFERENCES AISkill (skill_id),
+    CONSTRAINT CK_FreelancerSkill_proficiency CHECK (proficiency IN ('Beginner', 'Intermediate', 'Expert'))
+);
+
+-- A freelancer can offer many services, each at their own price (M:N).
+CREATE TABLE FreelancerService (
+    freelancer_id INTEGER NOT NULL,
+    service_id INTEGER NOT NULL,
+    price REAL NOT NULL,
+    CONSTRAINT PK_FreelancerService PRIMARY KEY (freelancer_id, service_id),
+    CONSTRAINT FK_FreelancerService_freelancer FOREIGN KEY (freelancer_id) REFERENCES Freelancer (freelancer_id),
+    CONSTRAINT FK_FreelancerService_service FOREIGN KEY (service_id) REFERENCES AIService (service_id),
+    CONSTRAINT CK_FreelancerService_price CHECK (price > 0)
+);
