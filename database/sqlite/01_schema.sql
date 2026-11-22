@@ -145,6 +145,8 @@ CREATE TABLE Assignment (
     proposal_id INTEGER NOT NULL,
     agreed_amount REAL NOT NULL,
     platform_fee REAL NOT NULL,
+    amount_paid REAL NOT NULL DEFAULT 0,
+    payment_status TEXT NOT NULL DEFAULT 'Unpaid',
     start_date TEXT NOT NULL DEFAULT CURRENT_DATE,
     end_date TEXT,
     CONSTRAINT UQ_Assignment_project UNIQUE (project_id),
@@ -152,7 +154,9 @@ CREATE TABLE Assignment (
     CONSTRAINT FK_Assignment_project FOREIGN KEY (project_id) REFERENCES Project (project_id),
     CONSTRAINT FK_Assignment_proposal FOREIGN KEY (proposal_id) REFERENCES Proposal (proposal_id),
     CONSTRAINT CK_Assignment_amount CHECK (agreed_amount > 0),
-    CONSTRAINT CK_Assignment_fee CHECK (platform_fee >= 0)
+    CONSTRAINT CK_Assignment_fee CHECK (platform_fee >= 0),
+    CONSTRAINT CK_Assignment_paid CHECK (amount_paid >= 0),
+    CONSTRAINT CK_Assignment_payment_status CHECK (payment_status IN ('Unpaid', 'Partially Paid', 'Paid'))
 );
 
 CREATE TABLE Payment (
