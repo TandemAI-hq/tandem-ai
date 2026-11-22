@@ -23,3 +23,11 @@ export function date(value: string | null | undefined): string {
 	const parsed = parse(value);
 	return dateFormat.format(parsed);
 }
+
+export function initials(name: string): string {
+	return name
+		.split(/\s+/)
+		.slice(0, 2)
+		.map((part) => part[0]?.toUpperCase() ?? '')
+		.join('');
+}
