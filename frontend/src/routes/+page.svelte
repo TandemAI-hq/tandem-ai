@@ -89,3 +89,85 @@
 		</section>
 	{/if}
 </div>
+
+<style>
+	.landing {
+		max-width: 72rem;
+		margin: 0 auto;
+		padding: var(--space-6) clamp(1rem, 4vw, 3rem) var(--space-7);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-7);
+	}
+	.hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		gap: var(--space-7);
+		align-items: center;
+	}
+	.lede {
+		font-size: 1.125rem;
+		color: var(--md-sys-color-on-surface-variant);
+		max-width: 52ch;
+		margin: var(--space-5) 0;
+	}
+	.specimen {
+		margin: 0;
+		background: var(--md-sys-color-surface-container-low);
+		border-radius: var(--shape-xl);
+		padding: var(--space-6);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+	}
+	.specimen-title {
+		font-size: 1.375rem;
+		line-height: 1.75rem;
+	}
+	.two {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+		gap: var(--space-7);
+	}
+	.steps {
+		margin: var(--space-4) 0 0;
+		padding-left: 1.3rem;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		color: var(--md-sys-color-on-surface-variant);
+		max-width: 46ch;
+	}
+	.steps strong {
+		color: var(--md-sys-color-on-surface);
+	}
+	.steps li::marker {
+		font-weight: 500;
+		color: var(--md-sys-color-on-surface);
+	}
+	.areas {
+		list-style: none;
+		margin: var(--space-4) 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		border-top: 1px solid var(--md-sys-color-outline);
+	}
+	.areas li {
+		padding: var(--space-4) var(--space-4) var(--space-4) 0;
+		border-bottom: 1px solid var(--md-sys-color-outline-variant);
+	}
+	.area-name {
+		font-weight: 500;
+	}
+	.counts {
+		margin-top: var(--space-2);
+		color: var(--md-sys-color-on-surface-variant);
+	}
+	@media (max-width: 56rem) {
+		.hero {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--space-6);
+		}
+	}
+</style>
