@@ -113,3 +113,27 @@ INSERT INTO AIService (service_id, category_id, service_name, description, base_
 (10, 5, 'AI Content Generation Setup',     'Prompted workflows for generating marketing or product text', 900),
 (11, 6, 'Dashboard and BI Reporting',      'Interactive dashboards over business data',                   800),
 (12, 6, 'Forecasting and Demand Analysis', 'Forecasts for sales, demand or energy',                      1300);
+
+INSERT INTO FreelancerSkill (freelancer_id, skill_id, proficiency) VALUES
+( 1,  1, 'Expert'),       ( 1,  2, 'Expert'),       ( 1,  3, 'Expert'),       ( 1, 16, 'Intermediate'),
+( 2,  7, 'Expert'),       ( 2,  8, 'Expert'),       ( 2,  9, 'Intermediate'), ( 2, 13, 'Intermediate'),
+( 3,  4, 'Expert'),       ( 3,  5, 'Intermediate'), ( 3,  6, 'Expert'),       ( 3, 12, 'Intermediate'),
+( 4, 10, 'Expert'),       ( 4, 11, 'Expert'),       ( 4,  4, 'Intermediate'),
+( 5, 16, 'Expert'),       ( 5, 17, 'Expert'),       ( 5, 18, 'Beginner'),
+( 6, 10, 'Expert'),       ( 6, 11, 'Intermediate'), ( 6,  4, 'Expert'),       ( 6,  6, 'Intermediate'),
+( 7, 13, 'Expert'),       ( 7, 14, 'Expert'),       ( 7, 15, 'Intermediate'), ( 7,  7, 'Intermediate'),
+( 8,  1, 'Expert'),       ( 8,  2, 'Intermediate'), ( 8,  3, 'Expert'),       ( 8,  4, 'Beginner'),
+( 9, 18, 'Expert'),       ( 9, 16, 'Intermediate'), ( 9, 17, 'Intermediate'), ( 9,  2, 'Beginner'),
+(10, 13, 'Expert'),       (10,  7, 'Intermediate'), (10,  9, 'Intermediate'), (10,  8, 'Beginner');
+
+INSERT INTO FreelancerService (freelancer_id, service_id, price) VALUES
+( 1,  1, 1300), ( 1,  2, 1900),
+( 2,  5, 1700), ( 2,  6, 1150),
+( 3,  3, 2100), ( 3,  4, 1600),
+( 4,  7, 2400), ( 4,  3, 2200),
+( 5, 11,  850), ( 5, 12, 1250),
+( 6,  7, 2300), ( 6,  8, 3000),
+( 7,  9, 2700), ( 7, 10,  950), ( 7,  5, 1800),
+( 8,  2, 2000), ( 8,  1, 1400),
+( 9, 12, 1350), ( 9, 11,  800),
+(10, 10,  900), (10,  6, 1000), (10,  5, 1500);
