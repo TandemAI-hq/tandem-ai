@@ -154,3 +154,29 @@ CREATE TABLE Assignment (
     CONSTRAINT CK_Assignment_amount CHECK (agreed_amount > 0),
     CONSTRAINT CK_Assignment_fee CHECK (platform_fee >= 0)
 );
+
+CREATE TABLE Payment (
+    payment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    assignment_id INTEGER NOT NULL,
+    amount REAL NOT NULL,
+    method TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Completed',
+    payment_date  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT FK_Payment_assignment FOREIGN KEY (assignment_id) REFERENCES Assignment (assignment_id)
+    CONSTRAINT CK_Payment_amount CHECK (amount > 0),
+    CONSTRAINT CK_Payment_method CHECK (method IN ('Card', 'Bank Transfer', 'PayPal')),
+    CONSTRAINT CK_Payment_status CHECK (status IN ('Completed', 'Pending', 'Failed'))
+);
+
+CREATE TABLE Review (
+    review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    direction TEXT NOT NULL,
+    rating INTEGER NOT NULL,
+    comment TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT UQ_Review_project_direction UNIQUE (project_id, direction),
+    CONSTRAINT FK_Review_project FOREIGN KEY (project_id) REFERENCES Project (project_id),
+    CONSTRAINT CK_Review_direction CHECK (direction IN ('ClientToFreelancer', 'FreelancerToClient')),
+    CONSTRAINT CK_Review_rating CHECK (rating BETWEEN 1 AND 5)
+);
