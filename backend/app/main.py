@@ -9,6 +9,7 @@ from litestar.di import Provide
 
 from app import config, db
 from app.db import DbRuleError, NotOwnerError
+from app.routes import auth
 from app.security import jwt_auth
 
 
@@ -40,6 +41,7 @@ def create_database_if_missing() -> None:
 
 
 ROUTE_HANDLERS = [
+    *auth.handlers,
 ]
 
 
