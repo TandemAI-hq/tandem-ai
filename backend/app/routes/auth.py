@@ -36,7 +36,7 @@ async def login(data: JSONBody[LoginBody], conn: Conn) -> Response[dict]:
     account = db.query_one(
         conn,
         "SELECT account_id, password_hash FROM UserAccount WHERE email = ?",
-        (data.email,),
+        (data.email.strip().lower(),),
     )
     if account is None or not verify_password(data.password, account["password_hash"]):
         raise NotAuthorizedException("Incorrect email or password")

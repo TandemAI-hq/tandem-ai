@@ -28,6 +28,10 @@ def test_login_with_seed_account_sets_cookie_and_me_returns_role(client):
     assert body["display_name"] == "Nimal Perera"
 
 
+def test_login_email_is_case_insensitive(client):
+    assert login(client, "Client1@AIFreelance.test")["role"] == "client"
+
+
 def test_me_for_each_role(client):
     assert login(client, "client1@aifreelance.test")["client_id"] == 1
     admin = login(client, "admin@aifreelance.test")
