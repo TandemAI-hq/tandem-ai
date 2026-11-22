@@ -164,3 +164,199 @@
 {/if}
 
 <Toasts />
+
+<style>
+	.loading {
+		display: grid;
+		place-items: center;
+		min-height: 60vh;
+	}
+
+	/* title-large */
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-3);
+		font-size: 1.375rem;
+		line-height: 1.75rem;
+		font-weight: 500;
+		text-decoration: none;
+		color: var(--md-sys-color-on-surface);
+	}
+	.brand md-icon {
+		color: var(--md-sys-color-primary);
+		--md-icon-size: 28px;
+	}
+
+	/* ----- Top app bar (64px tall, surface colour) ----- */
+	.top-bar {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 4rem;
+		padding: var(--space-2) clamp(1rem, 3vw, 1.5rem);
+		background: var(--md-sys-color-surface);
+	}
+	.bar-actions {
+		margin-left: auto;
+	}
+	.app-bar {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+	}
+
+	/* ----- Logged-in shell ----- */
+	.shell {
+		display: grid;
+		grid-template-columns: var(--drawer-width) minmax(0, 1fr);
+		min-height: 100vh;
+	}
+
+	/* Standard navigation drawer: surface-container-low, 28px item pills. */
+	.drawer {
+		background: var(--md-sys-color-surface-container-low);
+		display: flex;
+		flex-direction: column;
+		padding: var(--space-3);
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		overflow-y: auto;
+	}
+	.drawer .brand {
+		padding: var(--space-3) var(--space-4) var(--space-5);
+	}
+	nav ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.nav-item {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		height: 3.5rem;
+		padding: 0 var(--space-5) 0 var(--space-4);
+		border-radius: var(--shape-full);
+		color: var(--md-sys-color-on-surface-variant);
+		text-decoration: none;
+		/* label-large */
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		font-weight: 500;
+		letter-spacing: 0.007em;
+		--md-ripple-hover-color: var(--md-sys-color-on-surface);
+		--md-ripple-pressed-color: var(--md-sys-color-on-secondary-container);
+	}
+	/* The active destination gets the Material "active indicator". */
+	.nav-item.active {
+		background: var(--md-sys-color-secondary-container);
+		color: var(--md-sys-color-on-secondary-container);
+	}
+	.nav-item .filled {
+		font-variation-settings: 'FILL' 1;
+	}
+	.who {
+		margin-top: auto;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--space-2) var(--space-2);
+	}
+	.who-row {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-2) var(--space-2) 0;
+	}
+	.avatar {
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: var(--md-sys-color-primary-container);
+		color: var(--md-sys-color-on-primary-container);
+		display: grid;
+		place-items: center;
+		font-size: 0.875rem;
+		font-weight: 500;
+		flex: none;
+	}
+	.who-text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.who-name {
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		font-weight: 500;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.who-role {
+		font-size: 0.75rem;
+		line-height: 1rem;
+		color: var(--md-sys-color-on-surface-variant);
+	}
+
+	.main-column {
+		min-width: 0;
+	}
+	main {
+		padding: var(--space-2) clamp(1rem, 3vw, 2rem) var(--space-7);
+		max-width: 80rem;
+		width: 100%;
+	}
+
+	/* On wide screens the drawer is always there, so the bar needs no menu button or brand. */
+	.menu-button,
+	.bar-brand,
+	.scrim {
+		display: none;
+	}
+
+	/* ----- Small screens: a modal drawer that slides over the page ----- */
+	@media (max-width: 60rem) {
+		.shell {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.menu-button {
+			display: inline-flex;
+		}
+		.bar-brand {
+			display: inline-flex;
+		}
+		.drawer {
+			position: fixed;
+			z-index: 30;
+			left: 0;
+			top: 0;
+			width: min(var(--drawer-width), 85vw);
+			border-radius: 0 var(--shape-lg) var(--shape-lg) 0;
+			transform: translateX(-105%);
+			visibility: hidden;
+			transition: transform 250ms cubic-bezier(0.2, 0, 0, 1), visibility 250ms;
+		}
+		.drawer.open {
+			transform: none;
+			visibility: visible;
+		}
+		.scrim {
+			display: block;
+			position: fixed;
+			inset: 0;
+			z-index: 20;
+			background: var(--md-sys-color-scrim, #000);
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 250ms;
+		}
+		.scrim.show {
+			opacity: 0.32;
+			pointer-events: auto;
+		}
+	}
+</style>
