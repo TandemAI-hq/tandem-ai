@@ -231,3 +231,86 @@ a {
 .narrow {
 	max-width: 46rem;
 }
+
+/* ---------- Cards ----------
+   Material Web has no finished card component yet, so this is the Material 3
+   "outlined card": surface colour, outline-variant border, 12px corners. */
+
+.panel {
+	background: var(--md-sys-color-surface);
+	border: 1px solid var(--md-sys-color-outline-variant);
+	border-radius: var(--shape-md);
+	padding: var(--space-5);
+}
+
+/* A "filled card": used for quieter, supporting content. */
+.panel-filled {
+	background: var(--md-sys-color-surface-container-low);
+	border-color: transparent;
+}
+
+.panel-flush {
+	padding: 0;
+	overflow: hidden;
+}
+
+.panel-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	padding: var(--space-4) var(--space-5);
+	border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* ---------- Forms ---------- */
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+}
+
+.form-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+	gap: var(--space-4);
+}
+
+/* body-small supporting text */
+.hint {
+	font-size: 0.75rem;
+	line-height: 1rem;
+	letter-spacing: 0.033em;
+	color: var(--md-sys-color-on-surface-variant);
+	margin-top: var(--space-1);
+}
+
+.form-error {
+	display: flex;
+	gap: var(--space-2);
+	background: var(--md-sys-color-error-container);
+	color: var(--md-sys-color-on-error-container);
+	border-radius: var(--shape-sm);
+	padding: var(--space-3) var(--space-4);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+/* A bar of filters above a list. */
+.filters {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	gap: var(--space-4);
+	align-items: start;
+}
+
+.filters > .row {
+	grid-column: 1 / -1;
+}
+
+/* Material text fields and selects fill the width of their grid cell. */
+md-outlined-text-field,
+md-outlined-select {
+	width: 100%;
+}
