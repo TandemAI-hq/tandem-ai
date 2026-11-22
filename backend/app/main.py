@@ -34,6 +34,11 @@ def handle_rule_error(_: Request, error: DbRuleError) -> Response[dict]:
     return Response({"status_code": status_code, "detail": str(error)}, status_code=status_code)
 
 
+def create_database_if_missing() -> None:
+    if not os.path.exists(config.DB_PATH):
+        db.init_db()
+
+
 ROUTE_HANDLERS = [
 ]
 
@@ -45,6 +50,7 @@ def create_app() -> Litestar:
         dependencies={"conn": Provide(provide_conn)},
         exception_handlers={DbRuleError: handle_rule_error},
         on_app_init=[jwt_auth.on_app_init],
+        on_startup=[create_database_if_missing],
     )
 
 

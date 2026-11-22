@@ -100,3 +100,34 @@ def transaction(conn):
         raise
     else:
         conn.commit()
+
+
+# Creating the SQLite database
+
+SCHEMA_FILES = ["01_schema.sql", "02_triggers.sql"]
+SEED_FILE = "04_seed.sql"
+
+
+def init_db(path: str | None = None, seed: bool = True) -> None:
+    """Create a new SQLite database by running the .sql files in order.    """
+    path = path or config.DB_PATH
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    if os.path.exists(path):
+        os.remove(path)
+
+    conn = connect(path)
+    try:
+        for name in SCHEMA_FILES + ([SEED_FILE] if seed else []):
+            script = (config.SQLITE_SCRIPTS_DIR / name).read_text(encoding="utf-8")
+            conn.executescript(script)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+if __name__ == "__main__":
+    if "--reset" in sys.argv:
+        init_db()
+        print(f"Database rebuilt with sample data at {config.DB_PATH}")
+    else:
+        print("Usage: uv run python -m app.db --reset")
