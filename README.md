@@ -1,1 +1,1 @@
-# tandem-ai
+# Tandem AI
