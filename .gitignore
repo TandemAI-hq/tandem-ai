@@ -13,3 +13,7 @@ frontend/build/
 .env
 .env.*
 !.env.example
+
+# Working files
+.superpowers/
+.DS_Store
