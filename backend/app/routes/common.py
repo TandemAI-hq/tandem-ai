@@ -16,5 +16,12 @@ Conn = NamedDependency[Any]
 UserRequest = Request[CurrentUser, Any, Any]
 
 
+def found(row: dict | None, what: str) -> dict:
+    """Return the row or answer 404 if the database has nothing"""
+    if row is None:
+        raise NotFoundError(f"{what} not found")
+    return row
+
+
 def forbid(message: str = "You do not have access to this"):
     raise PermissionDeniedException(message)

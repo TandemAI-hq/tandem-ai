@@ -19,6 +19,10 @@ class NotOwnerError(DbRuleError):
     """Illegal access; tried to act on aother person's record"""
 
 
+class NotFoundError(DbRuleError):
+    """No data exists for request"""
+
+
 # Connecting
 
 def connect(path: str | None = None):
@@ -102,6 +106,19 @@ def transaction(conn):
         raise
     else:
         conn.commit()
+
+
+# Small helpers for SQL that differs between engines
+
+def paginate(sql: str, limit: int, offset: int = 0) -> str:
+    """Add row limiting to a SELECT that already have an ORDER BY."""
+    limit, offset = int(limit), int(offset)
+    return f"{sql} LIMIT {limit} OFFSET {offset}"
+
+
+def month_of(column: str) -> str:
+    """SQL expression which gievs the month of a date"""
+    return f"strftime('%Y-%m', {column})"
 
 
 # Creating the SQLite database
