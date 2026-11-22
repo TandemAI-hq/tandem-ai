@@ -34,3 +34,12 @@ def test_negative_budget_rejected(conn):
     client_id = make_client(conn)
     with pytest.raises(db.DbRuleError):
         make_project(conn, client_id, budget=-5)
+
+
+def test_foreign_keys_are_enforced(conn):
+    with pytest.raises(db.DbRuleError):
+        db.execute(
+            conn,
+            "INSERT INTO Freelancer (account_id, full_name, headline, bio, hourly_rate, country, experience_years) "
+            "VALUES (9999, 'Ghost', '', '', 10, 'X', 1)",
+        )

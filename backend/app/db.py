@@ -24,6 +24,8 @@ class NotOwnerError(DbRuleError):
 def connect(path: str | None = None):
     """Open a database connection."""
     conn = sqlite3.connect(path or config.DB_PATH)
+    # We need forteign keys, in sqlit we have to manually enable
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
