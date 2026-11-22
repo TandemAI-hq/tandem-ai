@@ -46,6 +46,47 @@ def test_unknown_email_is_401(client):
     assert response.status_code == 401
 
 
+def test_register_freelancer_creates_account_and_profile(client):
+    response = client.post("/api/auth/register", json={
+        "role": "freelancer", "email": "New.Person@example.test", "password": "longenough1",
+        "full_name": "New Person", "country": "Sri Lanka",
+    })
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["role"] == "freelancer" and body["freelancer_id"] > 10
+    # Registering also logs the new user in.
+    assert client.get("/api/auth/me").json()["email"] == "new.person@example.test"
+    row = fetch_one(client, "SELECT full_name FROM Freelancer WHERE freelancer_id = ?", (body["freelancer_id"],))
+    assert row["full_name"] == "New Person"
+
+
+def test_register_client_organisation(client):
+    response = client.post("/api/auth/register", json={
+        "role": "client", "email": "org@example.test", "password": "longenough1",
+        "full_name": "Pat Lee", "organisation_name": "Acme AI", "country": "UK",
+    })
+    assert response.status_code == 201, response.text
+    row = fetch_one(client, "SELECT * FROM Client WHERE client_id = ?", (response.json()["client_id"],))
+    assert (row["contact_name"], row["organisation_name"], row["client_type"]) == ("Pat Lee", "Acme AI", "Organisation")
+
+
+def test_register_duplicate_email_is_400(client):
+    response = client.post("/api/auth/register", json={
+        "role": "client", "email": "client1@aifreelance.test", "password": "longenough1", "full_name": "Dup",
+    })
+    assert response.status_code == 400
+    assert "already exists" in response.json()["detail"]
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM Client")["n"] == 10
+
+
+@pytest.mark.parametrize("change", [{"password": "short"}, {"email": "not-an-email"}, {"full_name": "  "}])
+def test_register_with_invalid_details_is_400(client, change):
+    body = {"role": "client", "email": "ok@example.test", "password": "longenough1", "full_name": "Ok Name"}
+    response = client.post("/api/auth/register", json={**body, **change})
+    assert response.status_code == 400
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM UserAccount")["n"] == 22
+
+
 def test_me_without_cookie_is_401(client):
     assert client.get("/api/auth/me").status_code == 401
 
