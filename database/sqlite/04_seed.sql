@@ -68,3 +68,48 @@ INSERT INTO Client (client_id, account_id, contact_name, organisation_name, clie
 INSERT INTO Staff (staff_id, account_id, full_name, job_title) VALUES
 (1, 21, 'Dilani Rathnayake', 'Platform Administrator'),
 (2, 22, 'Marcus Reid',       'Operations Manager');
+
+-- ---------------------------------------------------------------------
+-- Catalogue
+-- ---------------------------------------------------------------------
+INSERT INTO SkillCategory (category_id, category_name, description) VALUES
+(1, 'Machine Learning',            'Classical supervised and unsupervised learning on structured data'),
+(2, 'Deep Learning',               'Neural network design, training and deployment'),
+(3, 'Natural Language Processing', 'Understanding and generating human language'),
+(4, 'Computer Vision',             'Understanding images and video'),
+(5, 'Generative AI',               'Large language models and content generation'),
+(6, 'Data Analytics',              'Reporting, visualisation and forecasting');
+
+INSERT INTO AISkill (skill_id, category_id, skill_name, description) VALUES
+( 1, 1, 'Scikit-learn',             'Classical ML models in Python'),
+( 2, 1, 'XGBoost',                  'Gradient boosted trees'),
+( 3, 1, 'Feature Engineering',      'Designing model inputs from raw data'),
+( 4, 2, 'PyTorch',                  'Deep learning framework'),
+( 5, 2, 'TensorFlow',               'Deep learning framework'),
+( 6, 2, 'Model Optimisation',       'Quantisation, pruning and faster inference'),
+( 7, 3, 'Text Classification',      'Assigning labels to documents'),
+( 8, 3, 'Named Entity Recognition', 'Extracting names, dates and terms from text'),
+( 9, 3, 'Sentiment Analysis',       'Detecting opinion in text'),
+(10, 4, 'Object Detection',         'Locating objects in images'),
+(11, 4, 'Image Segmentation',       'Pixel-level image labelling'),
+(12, 4, 'OCR',                      'Reading text from images'),
+(13, 5, 'Prompt Engineering',       'Designing and testing LLM prompts'),
+(14, 5, 'RAG Pipelines',            'Retrieval-augmented generation'),
+(15, 5, 'LLM Fine-tuning',          'Adapting language models to a domain'),
+(16, 6, 'SQL Analytics',            'Analytical queries and data modelling'),
+(17, 6, 'Data Visualisation',       'Dashboards and charts'),
+(18, 6, 'Time Series Forecasting',  'Predicting values over time');
+
+INSERT INTO AIService (service_id, category_id, service_name, description, base_price) VALUES
+( 1, 1, 'Predictive Model Development',    'A trained and validated prediction model for tabular data', 1200),
+( 2, 1, 'Recommendation System',           'Personalised product or content recommendations',            1800),
+( 3, 2, 'Neural Network Training',         'Custom neural network trained on the client''s data',        2000),
+( 4, 2, 'Model Deployment and MLOps',      'Packaging, serving and monitoring a model',                  1500),
+( 5, 3, 'Chatbot Development',             'A conversational assistant for customers or staff',          1600),
+( 6, 3, 'Document Text Mining',            'Extracting structured information from documents',           1100),
+( 7, 4, 'Image Recognition System',        'Classifying or detecting objects in images',                 2200),
+( 8, 4, 'Video Analytics',                 'Counting, tracking and analysing activity in video',         2800),
+( 9, 5, 'LLM Application Development',     'An application built on a large language model',             2500),
+(10, 5, 'AI Content Generation Setup',     'Prompted workflows for generating marketing or product text', 900),
+(11, 6, 'Dashboard and BI Reporting',      'Interactive dashboards over business data',                   800),
+(12, 6, 'Forecasting and Demand Analysis', 'Forecasts for sales, demand or energy',                      1300);
