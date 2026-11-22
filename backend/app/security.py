@@ -101,3 +101,15 @@ jwt_auth = JWTCookieAuth[CurrentUser, Token](
     # Routes that must work without being logged in.
     exclude=["/api/auth/login", "/api/auth/register", "/schema"],
 )
+
+
+# Role checks
+
+def require_roles(*roles: str):
+    """Build a guard that only lets the given roles through.    """
+
+    def guard(connection: Any, _: BaseRouteHandler | None) -> None:
+        if connection.user.role not in roles:
+            raise PermissionDeniedException("Your account does not have access to this")
+
+    return guard

@@ -95,3 +95,17 @@ def test_logout_ends_the_session(client):
     login(client, "client1@aifreelance.test")
     assert client.post("/api/auth/logout").status_code == 200
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_role_guard_blocks_wrong_role():
+    class FakeConnection:
+        user = security.CurrentUser(
+            account_id=1, email="f@example.test", role="freelancer",
+            freelancer_id=1, client_id=None, staff_id=None, display_name="F",
+        )
+
+    guard = security.require_roles("admin", "manager")
+    with pytest.raises(PermissionDeniedException):
+        guard(FakeConnection(), None)
+
+    security.require_roles("freelancer")(FakeConnection(), None)  # allowed: no exception
