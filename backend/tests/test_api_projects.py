@@ -1,0 +1,78 @@
+from tests.conftest import fetch_one, login
+
+NEW_PROJECT = {
+    "title": "Fraud detection model", "description": "Flag suspicious card transactions.",
+    "service_id": 1, "budget": 2500, "deadline": "2099-06-30", "skill_ids": [1, 2],
+}
+
+
+def _post_project(client, email="client1@aifreelance.test", **changes):
+    login(client, email)
+    return client.post("/api/projects", json={**NEW_PROJECT, **changes})
+
+
+def _propose(client, project_id, email, bid=2400):
+    login(client, email)
+    return client.post(f"/api/projects/{project_id}/proposals",
+                       json={"bid_amount": bid, "estimated_days": 30, "cover_letter": "I can help"})
+
+
+# --- the main flow -----------------------------------------------------------
+
+def test_full_flow_post_propose_accept(client):
+    posted = _post_project(client)
+    assert posted.status_code == 201, posted.text
+    project_id = posted.json()["project_id"]
+
+    first = _propose(client, project_id, "freelancer1@aifreelance.test", 2400)
+    second = _propose(client, project_id, "freelancer8@aifreelance.test", 2300)
+    assert first.status_code == 201 and second.status_code == 201
+
+    login(client, "client1@aifreelance.test")
+    proposals = client.get(f"/api/projects/{project_id}/proposals").json()
+    assert {p["freelancer_name"] for p in proposals} == {"Nimal Perera", "Sara Lindqvist"}
+    assert all(p["status"] == "Pending" for p in proposals)
+
+    accepted = client.post(f"/api/proposals/{second.json()['proposal_id']}/accept")
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["assignment_id"] > 0
+
+    detail = client.get(f"/api/projects/{project_id}").json()
+    assert detail["status"] == "In Progress"
+    assert detail["assignment"]["freelancer_name"] == "Sara Lindqvist"
+    assert (detail["assignment"]["agreed_amount"], detail["assignment"]["platform_fee"]) == (2300, 230)
+    assert detail["assignment"]["payment_status"] == "Unpaid"
+
+    statuses = {p["freelancer_name"]: p["status"] for p in client.get(f"/api/projects/{project_id}/proposals").json()}
+    assert statuses == {"Nimal Perera": "Rejected", "Sara Lindqvist": "Accepted"}
+
+
+def test_project_list_needs_login(client):
+    assert client.get("/api/projects").status_code == 401
+
+
+# --- posting -----------------------------------------------------------------
+
+def test_post_project_without_skills_is_400(client):
+    before = fetch_one(client, "SELECT COUNT(*) AS n FROM Project")["n"]
+    response = _post_project(client, skill_ids=[])
+    assert response.status_code == 400
+    assert "at least one skill" in response.json()["detail"]
+    assert _post_project(client, skill_ids=[1, 9999]).status_code == 400
+    assert _post_project(client, service_id=9999).status_code == 400
+    assert _post_project(client, deadline="2020-01-01").status_code == 400
+    assert _post_project(client, budget=-1).status_code == 400
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM Project")["n"] == before
+
+
+def test_only_clients_post_projects(client):
+    login(client, "freelancer1@aifreelance.test")
+    assert client.post("/api/projects", json=NEW_PROJECT).status_code == 403
+
+
+# --- proposals ---------------------------------------------------------------
+
+def test_only_freelancers_submit_proposals(client):
+    login(client, "client2@aifreelance.test")
+    response = client.post("/api/projects/9/proposals", json={"bid_amount": 1, "estimated_days": 1, "cover_letter": ""})
+    assert response.status_code == 403
