@@ -174,3 +174,65 @@ INSERT INTO ProjectSkill (project_id, skill_id) VALUES
 (13, 17), (13, 16),
 (14, 10), (14,  6),
 (15,  4), (15, 12);
+
+-- ---------------------------------------------------------------------
+-- Proposals. All start as Pending (the project is still Open here).
+-- ---------------------------------------------------------------------
+INSERT INTO Proposal (proposal_id, project_id, freelancer_id, bid_amount, estimated_days, cover_letter, submitted_at) VALUES
+( 1,  1,  6, 4800, 45, 'I have deployed two chest imaging detectors and can share validation results.',      '2026-06-03 10:00:00'),
+( 2,  1,  4, 5000, 50, 'Medical imaging is my research area; I would start with a segmentation baseline.',   '2026-06-04 14:20:00'),
+( 3,  1,  3, 5200, 40, 'I can train and optimise the network for fast inference on your hardware.',          '2026-06-05 09:10:00'),
+( 4,  2,  9, 2300, 30, 'I forecast agricultural exports regularly and will include seasonality by market.',  '2026-06-16 11:30:00'),
+( 5,  2,  1, 2400, 35, 'I would combine gradient boosting with calendar features for each market.',          '2026-06-17 16:00:00'),
+( 6,  3,  1, 4000, 60, 'I have built scorecards for two lenders, with reason codes for every decision.',     '2026-07-02 09:45:00'),
+( 7,  3,  8, 4200, 55, 'Strong feature engineering background; I will document every modelling choice.',     '2026-07-03 13:15:00'),
+( 8,  3,  5, 4100, 70, 'I can prepare the data and reporting, working with your modelling team.',            '2026-07-04 10:05:00'),
+( 9,  4,  8, 3600, 50, 'Recommenders are my speciality; I will A/B test against your current widget.',       '2026-07-21 12:00:00'),
+(10,  4,  1, 3800, 45, 'I would start with a simple co-purchase model and improve from there.',              '2026-07-22 15:40:00'),
+(11,  5,  2, 2900, 40, 'I build support chatbots and can cover English, Sinhala and Tamil questions.',       '2026-08-11 09:30:00'),
+(12,  5,  7, 3000, 35, 'I would ground the bot on your handbook using retrieval so answers stay accurate.',  '2026-08-12 11:10:00'),
+(13,  5, 10, 2800, 45, 'I can design the prompts and the fallback flow for unanswered questions.',           '2026-08-13 17:25:00'),
+(14,  6,  9, 2500, 40, 'Energy forecasting is my main work; I will provide prediction intervals too.',       '2026-09-02 08:50:00'),
+(15,  6,  5, 2600, 30, 'I can deliver the forecasts with a monitoring dashboard.',                           '2026-09-03 14:00:00'),
+(16,  7,  7, 4400, 60, 'I have shipped three retrieval-based assistants and will include an evaluation set.', '2026-09-16 10:20:00'),
+(17,  7,  2, 4500, 55, 'I can build the conversation flow and entity handling for dates and places.',        '2026-09-17 12:45:00'),
+(18,  7, 10, 4300, 65, 'Prompt design and testing for itinerary quality is where I can help most.',          '2026-09-18 09:00:00'),
+(19,  8,  5, 1450, 20, 'I build KPI dashboards weekly; I will start from your existing warehouse views.',    '2026-09-21 11:00:00'),
+(20,  8,  9, 1500, 25, 'I can add trend forecasts to the KPI tiles.',                                        '2026-09-22 15:30:00'),
+(21,  9,  2, 3100, 45, 'Clinical entity extraction is close to my previous pharmacy notes project.',         '2026-10-21 10:10:00'),
+(22,  9, 10, 3000, 50, 'I would combine a labelled sample with an LLM-assisted annotation pass.',            '2026-10-22 13:00:00'),
+(23,  9,  7, 3200, 40, 'I can use an LLM extraction pipeline with strict output validation.',                '2026-10-23 16:40:00'),
+(24, 10,  7, 1100, 15, 'I will set up reusable prompts and a simple review step for brand voice.',           '2026-10-29 09:20:00'),
+(25, 10, 10, 1200, 14, 'Content generation workflows are my core service; I can start this week.',          '2026-10-30 11:55:00'),
+(26, 11,  6, 1900, 30, 'I have worked with camera-trap data and can handle empty-frame filtering.',          '2026-11-03 10:00:00'),
+(27, 11,  4, 2000, 28, 'I would fine-tune a detector and report accuracy per species.',                      '2026-11-04 14:15:00'),
+(28, 11,  3, 1950, 35, 'I can train a compact model that runs on a laptop.',                                 '2026-11-05 09:35:00'),
+(29, 12,  2, 1700, 30, 'I have built booking assistants for two restaurants.',                               '2026-08-02 10:30:00'),
+(30, 12,  7, 1800, 25, 'I can connect the bot to your booking sheet.',                                       '2026-08-03 12:10:00'),
+(31, 13,  5, 1350, 20, 'I can deliver the sales dashboard with drill-down by grade and market.',             '2026-05-11 09:00:00'),
+(32, 13,  9, 1400, 18, 'I would add a simple forecast line to each chart.',                                  '2026-05-12 15:20:00'),
+(33, 14,  6, 5000, 70, 'I have delivered footfall counting for two retail chains.',                          '2026-08-21 11:40:00'),
+(34, 14,  4, 5200, 75, 'I can build the detection and tracking pipeline and validate against manual counts.', '2026-08-22 13:30:00'),
+(35, 15,  3, 3300, 55, 'Handwriting recognition is a strong fit; I will tune for your exam script layout.',  '2026-06-21 10:15:00'),
+(36, 15,  4, 3400, 60, 'I can segment answer regions before recognition to improve accuracy.',               '2026-06-22 16:05:00');
+
+-- Two freelancers withdrew their proposals before a decision was made.
+UPDATE Proposal SET status = 'Withdrawn' WHERE proposal_id IN (18, 28);
+
+-- ---------------------------------------------------------------------
+-- Assignments. trg_assignment_after_insert now sets each project to
+-- In Progress, the chosen proposal to Accepted and the rest to Rejected.
+-- platform_fee is 10% of the agreed amount.
+-- ---------------------------------------------------------------------
+INSERT INTO Assignment (assignment_id, project_id, proposal_id, agreed_amount, platform_fee, start_date) VALUES
+( 1,  1,  1, 4800, 480, '2026-06-10'),
+( 2,  2,  4, 2300, 230, '2026-06-22'),
+( 3,  3,  6, 4000, 400, '2026-07-08'),
+( 4,  4,  9, 3600, 360, '2026-07-28'),
+( 5,  5, 11, 2900, 290, '2026-08-18'),
+( 6,  6, 14, 2500, 250, '2026-09-10'),
+( 7,  7, 16, 4400, 440, '2026-09-24'),
+( 8,  8, 19, 1450, 145, '2026-09-27'),
+( 9, 13, 31, 1350, 135, '2026-05-16'),
+(10, 14, 33, 5000, 500, '2026-08-28'),
+(11, 15, 35, 3300, 330, '2026-06-28');
