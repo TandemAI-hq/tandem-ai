@@ -137,3 +137,40 @@ INSERT INTO FreelancerService (freelancer_id, service_id, price) VALUES
 ( 8,  2, 2000), ( 8,  1, 1400),
 ( 9, 12, 1350), ( 9, 11,  800),
 (10, 10,  900), (10,  6, 1000), (10,  5, 1500);
+
+-- ---------------------------------------------------------------------
+-- Projects. All start as Open; later statements move them on.
+-- ---------------------------------------------------------------------
+INSERT INTO Project (project_id, client_id, service_id, title, description, budget, posted_date, deadline) VALUES
+( 1,  1,  7, 'Chest X-ray abnormality detection',   'Detect and highlight likely abnormalities in chest X-ray images to help radiographers prioritise cases.', 5000, '2026-06-01', '2026-09-30'),
+( 2,  2, 12, 'Tea export demand forecasting',       'Forecast monthly export volumes by destination market for the next 12 months.',                        2400, '2026-06-15', '2026-09-15'),
+( 3,  3,  1, 'Credit risk scoring model',           'Build an explainable credit scoring model from loan application and repayment history.',               4200, '2026-07-01', '2026-10-31'),
+( 4,  5,  2, 'Product recommendation engine',       'Recommend related products on the online store using browsing and purchase history.',                  3800, '2026-07-20', '2026-11-30'),
+( 5,  6,  5, 'Student support chatbot',             'A chatbot that answers common questions about courses, fees and deadlines.',                           3000, '2026-08-10', '2026-12-20'),
+( 6,  8, 12, 'Solar output forecasting',            'Day-ahead forecasts of solar generation for 14 sites using weather data.',                             2600, '2026-09-01', '2027-01-15'),
+( 7,  9,  9, 'Travel itinerary assistant with RAG', 'An assistant that drafts itineraries from our destination guides and partner listings.',               4500, '2026-09-15', '2027-01-31'),
+( 8,  3, 11, 'Executive KPI dashboard',             'A dashboard of portfolio KPIs refreshed daily from the data warehouse.',                               1500, '2026-09-20', '2026-12-15'),
+( 9,  1,  6, 'Clinical notes entity extraction',    'Extract medications, dosages and diagnoses from anonymised clinical notes.',                           3200, '2026-10-20', '2027-02-28'),
+(10,  4, 10, 'Marketing copy generator',            'Prompted workflow that drafts product descriptions and social posts for a small craft shop.',          1200, '2026-10-28', '2027-01-20'),
+(11,  7,  7, 'Wildlife camera image classifier',    'Classify species in camera-trap photos and filter out empty frames.',                                  2000, '2026-11-02', '2027-03-01'),
+(12, 10,  5, 'Restaurant booking chatbot',          'A chatbot that takes table bookings and answers menu questions.',                                      1800, '2026-08-01', '2026-10-30'),
+(13,  2, 11, 'Export sales dashboard',              'Dashboard of export sales by grade, market and month.',                                                1400, '2026-05-10', '2026-07-31'),
+(14,  5,  8, 'In-store footfall video analytics',   'Count visitors and measure dwell time from existing in-store cameras.',                                5200, '2026-08-20', '2027-01-10'),
+(15,  6,  3, 'Handwriting recognition model',       'Recognise handwritten answers on scanned exam scripts.',                                               3400, '2026-06-20', '2026-10-10');
+
+INSERT INTO ProjectSkill (project_id, skill_id) VALUES
+( 1, 10), ( 1, 11), ( 1,  4),
+( 2, 18), ( 2, 16),
+( 3,  1), ( 3,  2), ( 3,  3),
+( 4,  1), ( 4,  3),
+( 5,  7), ( 5, 13),
+( 6, 18), ( 6,  2),
+( 7, 14), ( 7, 13),
+( 8, 16), ( 8, 17),
+( 9,  8), ( 9,  7),
+(10, 13),
+(11, 10), ( 11, 4),
+(12,  7), (12, 13),
+(13, 17), (13, 16),
+(14, 10), (14,  6),
+(15,  4), (15, 12);
