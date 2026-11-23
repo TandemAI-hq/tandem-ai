@@ -18,6 +18,16 @@ def _row(conn, table, key, value):
     return db.query_one(conn, f"SELECT * FROM {table} WHERE {key} = ?", (value,))
 
 
+def _assigned(conn, bid=1000.0):
+    """A client, a freelancer and an in-progress project. Returns their ids."""
+    client_id = make_client(conn)
+    freelancer_id = make_freelancer(conn)
+    project_id = make_project(conn, client_id)
+    proposal_id = make_proposal(conn, project_id, freelancer_id, bid)
+    assignment_id = make_assignment(conn, proposal_id)
+    return client_id, freelancer_id, project_id, proposal_id, assignment_id
+
+
 def test_functions_return_zero_for_new_freelancer(conn):
     freelancer_id = make_freelancer(conn)
     assert sp.fn_freelancer_avg_rating(conn, freelancer_id) == 0.0
@@ -70,3 +80,62 @@ def test_register_project_blank_title_or_bad_budget_rejected(conn):
     with pytest.raises(db.DbRuleError):
         sp.sp_register_project(conn, client_id, "T", "D", 1, 0, FUTURE, [1])
     assert _count(conn, "Project") == 0
+
+
+# --- proposals ---------------------------------------------------------------
+
+def test_submit_proposal_creates_pending_proposal(conn):
+    project_id = make_project(conn, make_client(conn))
+    freelancer_id = make_freelancer(conn)
+    proposal_id = sp.sp_submit_proposal(conn, project_id, freelancer_id, 900.0, 10, "Hello")
+    assert _row(conn, "Proposal", "proposal_id", proposal_id)["status"] == "Pending"
+
+
+def test_submit_proposal_unknown_project_is_not_found(conn):
+    with pytest.raises(db.NotFoundError):
+        sp.sp_submit_proposal(conn, 9999, make_freelancer(conn), 900.0, 10, "Hello")
+
+
+def test_submit_proposal_twice_rejected(conn):
+    project_id = make_project(conn, make_client(conn))
+    freelancer_id = make_freelancer(conn)
+    sp.sp_submit_proposal(conn, project_id, freelancer_id, 900.0, 10, "Hello")
+    with pytest.raises(db.DbRuleError, match="already submitted"):
+        sp.sp_submit_proposal(conn, project_id, freelancer_id, 800.0, 10, "Again")
+
+
+def test_accept_proposal_by_other_client_is_not_owner(conn):
+    project_id = make_project(conn, make_client(conn))
+    proposal_id = make_proposal(conn, project_id, make_freelancer(conn))
+    with pytest.raises(db.NotOwnerError):
+        sp.sp_accept_proposal(conn, proposal_id, make_client(conn))
+    assert _row(conn, "Proposal", "proposal_id", proposal_id)["status"] == "Pending"
+    assert _count(conn, "Assignment") == 0
+
+
+def test_accept_second_proposal_rejected(conn):
+    client_id = make_client(conn)
+    project_id = make_project(conn, client_id)
+    first = make_proposal(conn, project_id, make_freelancer(conn))
+    second = make_proposal(conn, project_id, make_freelancer(conn))
+    sp.sp_accept_proposal(conn, first, client_id)
+    with pytest.raises(db.DbRuleError):
+        sp.sp_accept_proposal(conn, second, client_id)
+    assert _count(conn, "Assignment") == 1
+
+
+def test_withdraw_only_own_pending_proposal(conn):
+    client_id = make_client(conn)
+    project_id = make_project(conn, client_id)
+    owner = make_freelancer(conn)
+    proposal_id = make_proposal(conn, project_id, owner)
+
+    with pytest.raises(db.NotOwnerError):
+        sp.sp_withdraw_proposal(conn, proposal_id, make_freelancer(conn))
+    assert _row(conn, "Proposal", "proposal_id", proposal_id)["status"] == "Pending"
+
+    sp.sp_withdraw_proposal(conn, proposal_id, owner)
+    assert _row(conn, "Proposal", "proposal_id", proposal_id)["status"] == "Withdrawn"
+
+    with pytest.raises(db.DbRuleError, match="pending"):
+        sp.sp_withdraw_proposal(conn, proposal_id, owner)

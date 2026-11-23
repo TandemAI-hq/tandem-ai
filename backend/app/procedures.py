@@ -109,3 +109,61 @@ def sp_register_project(conn, client_id: int, title: str, description: str, serv
                 raise DbRuleError("One of the chosen skills does not exist")
             execute(conn, "INSERT INTO ProjectSkill (project_id, skill_id) VALUES (?, ?)", (project_id, skill_id))
     return project_id
+
+
+# Stored procedures: proposals
+
+def sp_submit_proposal(conn, project_id: int, freelancer_id: int, bid_amount: float,
+                       estimated_days: int, cover_letter: str) -> int:
+    """Submit a freelancer's proposal for an open project. Returns the new proposal_id.    """
+    _get_project(conn, project_id)
+    if bid_amount is None or bid_amount <= 0:
+        raise DbRuleError("The bid amount must be greater than zero")
+    if estimated_days is None or estimated_days <= 0:
+        raise DbRuleError("The estimated days must be greater than zero")
+
+    with transaction(conn):
+        return execute(
+            conn,
+            "INSERT INTO Proposal (project_id, freelancer_id, bid_amount, estimated_days, cover_letter, status, submitted_at) "
+            "VALUES (?, ?, ?, ?, ?, 'Pending', ?)",
+            (project_id, freelancer_id, round(bid_amount, 2), estimated_days, (cover_letter or "").strip(), _now()),
+        )
+
+
+def sp_accept_proposal(conn, proposal_id: int, client_id: int) -> int:
+    """Accept a proposal: creates the assignment and returns its assignment_id.    """
+    proposal = query_one(conn, "SELECT * FROM Proposal WHERE proposal_id = ?", (proposal_id,))
+    if proposal is None:
+        raise NotFoundError("Proposal not found")
+    project = _get_project(conn, proposal["project_id"])
+
+    if project["client_id"] != client_id:
+        raise NotOwnerError("This project belongs to another client")
+    if project["status"] != "Open":
+        raise DbRuleError("A freelancer can only be selected while the project is open")
+    if proposal["status"] != "Pending":
+        raise DbRuleError("Only a pending proposal can be accepted")
+
+    agreed_amount = proposal["bid_amount"]
+    with transaction(conn):
+        return execute(
+            conn,
+            "INSERT INTO Assignment (project_id, proposal_id, agreed_amount, platform_fee, start_date) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (project["project_id"], proposal_id, agreed_amount, fn_platform_fee(agreed_amount), _today()),
+        )
+
+
+def sp_withdraw_proposal(conn, proposal_id: int, freelancer_id: int) -> None:
+    """Withdraw a freelancer's own proposal while it is still Pending.    """
+    proposal = query_one(conn, "SELECT * FROM Proposal WHERE proposal_id = ?", (proposal_id,))
+    if proposal is None:
+        raise NotFoundError("Proposal not found")
+    if proposal["freelancer_id"] != freelancer_id:
+        raise NotOwnerError("This proposal belongs to another freelancer")
+    if proposal["status"] != "Pending":
+        raise DbRuleError("Only a pending proposal can be withdrawn")
+
+    with transaction(conn):
+        execute(conn, "UPDATE Proposal SET status = 'Withdrawn' WHERE proposal_id = ?", (proposal_id,))

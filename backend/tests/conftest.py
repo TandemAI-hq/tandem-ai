@@ -100,6 +100,29 @@ def make_project(conn, client_id, budget=1000.0, skill_ids=None, status="Open"):
     return project_id
 
 
+def make_proposal(conn, project_id, freelancer_id, bid_amount=1000.0):
+    proposal_id = db.execute(
+        conn,
+        "INSERT INTO Proposal (project_id, freelancer_id, bid_amount, estimated_days, cover_letter) "
+        "VALUES (?, ?, ?, 14, 'I can do this')",
+        (project_id, freelancer_id, bid_amount),
+    )
+    conn.commit()
+    return proposal_id
+
+
+def make_assignment(conn, proposal_id):
+    proposal = db.query_one(conn, "SELECT * FROM Proposal WHERE proposal_id = ?", (proposal_id,))
+    assignment_id = db.execute(
+        conn,
+        "INSERT INTO Assignment (project_id, proposal_id, agreed_amount, platform_fee, start_date) "
+        "VALUES (?, ?, ?, ?, '2026-02-01')",
+        (proposal["project_id"], proposal_id, proposal["bid_amount"], round(proposal["bid_amount"] * 0.10, 2)),
+    )
+    conn.commit()
+    return assignment_id
+
+
 # ---------------------------------------------------------------------------
 # API testing helpers
 # ---------------------------------------------------------------------------
