@@ -123,7 +123,7 @@ def month_of(column: str) -> str:
 
 # Creating the SQLite database
 
-SCHEMA_FILES = ["01_schema.sql", "02_triggers.sql"]
+SCHEMA_FILES = ["01_schema.sql", "02_triggers.sql", "03_views.sql"]
 SEED_FILE = "04_seed.sql"
 
 
