@@ -139,3 +139,58 @@ def test_withdraw_only_own_pending_proposal(conn):
 
     with pytest.raises(db.DbRuleError, match="pending"):
         sp.sp_withdraw_proposal(conn, proposal_id, owner)
+
+
+# --- completing and cancelling ----------------------------------------------
+
+def test_complete_project_by_owner_sets_dates(conn):
+    client_id, _, project_id, _, assignment_id = _assigned(conn)
+    sp.sp_complete_project(conn, project_id, "client", client_id)
+    project = _row(conn, "Project", "project_id", project_id)
+    assert project["status"] == "Completed"
+    assert project["completed_date"] is not None
+    assert _row(conn, "Assignment", "assignment_id", assignment_id)["end_date"] is not None
+
+
+def test_complete_requires_in_progress(conn):
+    client_id = make_client(conn)
+    project_id = make_project(conn, client_id)
+    with pytest.raises(db.DbRuleError, match="in progress"):
+        sp.sp_complete_project(conn, project_id, "client", client_id)
+
+
+def test_complete_by_other_client_is_not_owner_but_admin_allowed(conn):
+    _, _, project_id, _, _ = _assigned(conn)
+    with pytest.raises(db.NotOwnerError):
+        sp.sp_complete_project(conn, project_id, "client", make_client(conn))
+    sp.sp_complete_project(conn, project_id, "admin", None)
+    assert _row(conn, "Project", "project_id", project_id)["status"] == "Completed"
+
+
+def test_client_cancels_open_project_and_pending_proposals_are_rejected(conn):
+    client_id = make_client(conn)
+    project_id = make_project(conn, client_id)
+    proposal_id = make_proposal(conn, project_id, make_freelancer(conn))
+    sp.sp_cancel_project(conn, project_id, "client", client_id)
+    assert _row(conn, "Project", "project_id", project_id)["status"] == "Cancelled"
+    assert _row(conn, "Proposal", "proposal_id", proposal_id)["status"] == "Rejected"
+
+
+def test_client_cannot_cancel_in_progress_but_admin_can(conn):
+    client_id, _, project_id, _, assignment_id = _assigned(conn)
+    make_payment(conn, assignment_id, 200.0)
+    with pytest.raises(db.DbRuleError):
+        sp.sp_cancel_project(conn, project_id, "client", client_id)
+    assert _row(conn, "Project", "project_id", project_id)["status"] == "In Progress"
+
+    sp.sp_cancel_project(conn, project_id, "admin", None)
+    assert _row(conn, "Project", "project_id", project_id)["status"] == "Cancelled"
+    # No refunds: the payment already made stays as it is.
+    assert _row(conn, "Assignment", "assignment_id", assignment_id)["amount_paid"] == 200.0
+
+
+def test_cancel_completed_project_rejected_even_for_admin(conn):
+    _, _, project_id, _, _ = _assigned(conn)
+    set_project_status(conn, project_id, "Completed")
+    with pytest.raises(db.DbRuleError):
+        sp.sp_cancel_project(conn, project_id, "admin", None)

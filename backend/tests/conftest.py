@@ -123,6 +123,11 @@ def make_assignment(conn, proposal_id):
     return assignment_id
 
 
+def set_project_status(conn, project_id, status):
+    db.execute(conn, "UPDATE Project SET status = ? WHERE project_id = ?", (status, project_id))
+    conn.commit()
+
+
 # ---------------------------------------------------------------------------
 # API testing helpers
 # ---------------------------------------------------------------------------

@@ -111,6 +111,47 @@ def sp_register_project(conn, client_id: int, title: str, description: str, serv
     return project_id
 
 
+def sp_complete_project(conn, project_id: int, actor_role: str, actor_client_id: int | None) -> None:
+    """Mark an in-progress project as Completed. Allowed for its client or an admin.
+    """
+    project = _get_project(conn, project_id)
+    _check_can_manage_project(project, actor_role, actor_client_id)
+    if project["status"] != "In Progress":
+        raise DbRuleError("Only a project that is in progress can be completed")
+
+    today = _today()
+    with transaction(conn):
+        execute(conn, "UPDATE Project SET status = 'Completed', completed_date = ? WHERE project_id = ?", (today, project_id))
+        execute(conn, "UPDATE Assignment SET end_date = ? WHERE project_id = ?", (today, project_id))
+
+
+def sp_cancel_project(conn, project_id: int, actor_role: str, actor_client_id: int | None) -> None:
+    """Cancel a project.    """
+    project = _get_project(conn, project_id)
+    _check_can_manage_project(project, actor_role, actor_client_id)
+
+    allowed = ("Open", "In Progress") if actor_role == "admin" else ("Open",)
+    if project["status"] not in allowed:
+        if actor_role == "admin":
+            raise DbRuleError("A completed or cancelled project cannot be cancelled")
+        raise DbRuleError("You can only cancel a project while it is open. Ask an administrator for help")
+
+    with transaction(conn):
+        execute(conn, "UPDATE Proposal SET status = 'Rejected' WHERE project_id = ? AND status = 'Pending'", (project_id,))
+        execute(conn, "UPDATE Project SET status = 'Cancelled' WHERE project_id = ?", (project_id,))
+        execute(conn, "UPDATE Assignment SET end_date = ? WHERE project_id = ? AND end_date IS NULL", (_today(), project_id))
+
+
+def _check_can_manage_project(project: dict, actor_role: str, actor_client_id: int | None) -> None:
+    """Admins may manage any project; a client their own"""
+    if actor_role == "admin":
+        return
+    if actor_role != "client":
+        raise NotOwnerError("Your account does not have access to this")
+    if actor_client_id is None or project["client_id"] != actor_client_id:
+        raise NotOwnerError("This project belongs to another client")
+
+
 # Stored procedures: proposals
 
 def sp_submit_proposal(conn, project_id: int, freelancer_id: int, bid_amount: float,

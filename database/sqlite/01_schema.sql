@@ -107,6 +107,7 @@ CREATE TABLE Project (
     posted_date TEXT NOT NULL DEFAULT CURRENT_DATE,
     deadline TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'Open',
+    completed_date TEXT, 
     CONSTRAINT FK_Project_client FOREIGN KEY (client_id) REFERENCES Client (client_id),
     CONSTRAINT FK_Project_service FOREIGN KEY (service_id) REFERENCES AIService (service_id),
     CONSTRAINT CK_Project_budget CHECK (budget > 0),
