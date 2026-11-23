@@ -26,6 +26,27 @@ async def submit_proposal(project_id: FromPath[int], data: JSONBody[ProposalBody
     return {"proposal_id": proposal_id}
 
 
+@get("/projects/{project_id:int}/proposals")
+async def project_proposals(project_id: FromPath[int], request: UserRequest, conn: Conn) -> list[dict]:
+    """All proposals for a project"""
+    project = get_project_or_404(conn, project_id)
+    require_owner_or_admin(project, request.user)
+    return db.query(
+        conn,
+        """
+        SELECT p.proposal_id, p.freelancer_id, f.full_name AS freelancer_name, f.headline,
+               v.avg_rating, v.projects_completed,
+               p.bid_amount, p.estimated_days, p.cover_letter, p.status, p.submitted_at
+          FROM Proposal p
+          JOIN Freelancer f                    ON f.freelancer_id = p.freelancer_id
+          JOIN vw_freelancer_project_summary v ON v.freelancer_id = p.freelancer_id
+         WHERE p.project_id = ?
+         ORDER BY p.submitted_at
+        """,
+        (project_id,),
+    )
+
+
 @get("/proposals/mine", guards=[require_roles("freelancer")])
 async def my_proposals(request: UserRequest, conn: Conn) -> list[dict]:
     return db.query(
@@ -44,10 +65,16 @@ async def my_proposals(request: UserRequest, conn: Conn) -> list[dict]:
     )
 
 
+@post("/proposals/{proposal_id:int}/accept", guards=[require_roles("client")], status_code=200)
+async def accept_proposal(proposal_id: FromPath[int], request: UserRequest, conn: Conn) -> dict:
+    assignment_id = procedures.sp_accept_proposal(conn, proposal_id, request.user.client_id)
+    return {"assignment_id": assignment_id}
+
+
 @post("/proposals/{proposal_id:int}/withdraw", guards=[require_roles("freelancer")], status_code=200)
 async def withdraw_proposal(proposal_id: FromPath[int], request: UserRequest, conn: Conn) -> dict:
     procedures.sp_withdraw_proposal(conn, proposal_id, request.user.freelancer_id)
     return {"proposal_id": proposal_id, "status": "Withdrawn"}
 
 
-handlers = [submit_proposal, my_proposals, withdraw_proposal]
+handlers = [submit_proposal, project_proposals, my_proposals, accept_proposal, withdraw_proposal]

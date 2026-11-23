@@ -90,6 +90,14 @@ def assigned_freelancer_id(conn, project_id: int) -> int | None:
     return row["freelancer_id"] if row else None
 
 
+def require_owner_or_admin(project: dict, user: CurrentUser) -> None:
+    """Only the client who posted the project or an admin can continue."""
+    if user.role == "admin":
+        return
+    if user.role != "client" or project["client_id"] != user.client_id:
+        forbid("This project belongs to another client")
+
+
 def is_party(conn, project: dict, user: CurrentUser) -> bool:
     """True for the a client and assigned freelancer"""
     if user.role == "client":
@@ -198,4 +206,16 @@ async def create_project(data: JSONBody[ProjectBody], request: UserRequest, conn
     return {"project_id": project_id}
 
 
-handlers = [list_projects, get_project, create_project]
+@post("/projects/{project_id:int}/complete", guards=[require_roles("client", "admin")], status_code=200)
+async def complete_project(project_id: FromPath[int], request: UserRequest, conn: Conn) -> dict:
+    procedures.sp_complete_project(conn, project_id, request.user.role, request.user.client_id)
+    return {"project_id": project_id, "status": "Completed"}
+
+
+@post("/projects/{project_id:int}/cancel", guards=[require_roles("client", "admin")], status_code=200)
+async def cancel_project(project_id: FromPath[int], request: UserRequest, conn: Conn) -> dict:
+    procedures.sp_cancel_project(conn, project_id, request.user.role, request.user.client_id)
+    return {"project_id": project_id, "status": "Cancelled"}
+
+
+handlers = [list_projects, get_project, create_project, complete_project, cancel_project]
