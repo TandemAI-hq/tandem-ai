@@ -29,6 +29,14 @@ class SkillBody:
     description: str = ""
 
 
+@dataclass
+class ServiceBody:
+    category_id: int
+    service_name: str
+    base_price: float
+    description: str = ""
+
+
 SKILL_SELECT = """
     SELECT s.skill_id, s.skill_name, s.description, s.category_id, sc.category_name
       FROM AISkill s
@@ -149,4 +157,36 @@ async def list_services(conn: Conn, category_id: FromQuery[int | None] = None) -
     return db.query(conn, SERVICE_SELECT + " WHERE s.category_id = ? ORDER BY s.service_name", (category_id,))
 
 
-handlers = [list_categories, create_category, update_category, delete_category, list_skills, create_skill, update_skill, delete_skill, list_services]
+@post("/services", guards=ADMIN_ONLY)
+async def create_service(data: JSONBody[ServiceBody], conn: Conn) -> dict:
+    with db.transaction(conn):
+        service_id = db.execute(
+            conn,
+            "INSERT INTO AIService (category_id, service_name, description, base_price) VALUES (?, ?, ?, ?)",
+            (data.category_id, _name(data.service_name, "service"), data.description.strip(), data.base_price),
+        )
+    return db.query_one(conn, SERVICE_SELECT + " WHERE s.service_id = ?", (service_id,))
+
+
+@put("/services/{service_id:int}", guards=ADMIN_ONLY)
+async def update_service(service_id: FromPath[int], data: JSONBody[ServiceBody], conn: Conn) -> dict:
+    found(db.query_one(conn, "SELECT service_id FROM AIService WHERE service_id = ?", (service_id,)), "Service")
+    with db.transaction(conn):
+        db.execute(
+            conn,
+            "UPDATE AIService SET category_id = ?, service_name = ?, description = ?, base_price = ? WHERE service_id = ?",
+            (data.category_id, _name(data.service_name, "service"), data.description.strip(), data.base_price, service_id),
+        )
+    return db.query_one(conn, SERVICE_SELECT + " WHERE s.service_id = ?", (service_id,))
+
+
+@delete("/services/{service_id:int}", guards=ADMIN_ONLY, status_code=200)
+async def delete_service(service_id: FromPath[int], conn: Conn) -> dict:
+    return _delete(conn, "AIService", "service_id", service_id, "service")
+
+
+handlers = [
+    list_categories, create_category, update_category, delete_category,
+    list_skills, create_skill, update_skill, delete_skill,
+    list_services, create_service, update_service, delete_service,
+]

@@ -71,6 +71,9 @@ _UNIQUE_MESSAGES = {
     "Proposal.project_id, Proposal.freelancer_id": "You have already submitted a proposal for this project",
     "Assignment.project_id": "This project already has an assigned freelancer",
     "Assignment.proposal_id": "This proposal has already been accepted",
+    "SkillCategory.category_name": "A category with this name already exists",
+    "AISkill.skill_name": "A skill with this name already exists",
+    "AIService.service_name": "A service with this name already exists",
 }
 
 def _translate_error(error: Exception) -> DbRuleError | None:
