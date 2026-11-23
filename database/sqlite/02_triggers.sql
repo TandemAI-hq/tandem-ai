@@ -24,3 +24,11 @@ BEGIN
        AND proposal_id <> NEW.proposal_id
        AND status = 'Pending';
 END;
+
+CREATE TRIGGER trg_review_check_project_completed
+BEFORE INSERT ON Review
+FOR EACH ROW
+WHEN (SELECT status FROM Project WHERE project_id = NEW.project_id) <> 'Completed'
+BEGIN
+    SELECT RAISE(ABORT, 'Reviews can only be left on completed projects');
+END;
