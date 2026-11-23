@@ -86,6 +86,20 @@ def make_client(conn, contact_name="Test Client"):
     return client_id
 
 
+def make_project(conn, client_id, budget=1000.0, skill_ids=None, status="Open"):
+    ensure_catalogue(conn)
+    project_id = db.execute(
+        conn,
+        "INSERT INTO Project (client_id, service_id, title, description, budget, posted_date, deadline, status) "
+        "VALUES (?, 1, 'Test project', 'A project', ?, '2026-01-01', '2099-12-31', ?)",
+        (client_id, budget, status),
+    )
+    for skill_id in skill_ids or [1]:
+        db.execute(conn, "INSERT INTO ProjectSkill (project_id, skill_id) VALUES (?, ?)", (project_id, skill_id))
+    conn.commit()
+    return project_id
+
+
 # ---------------------------------------------------------------------------
 # API testing helpers
 # ---------------------------------------------------------------------------
