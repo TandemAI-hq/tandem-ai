@@ -53,6 +53,7 @@
 		],
 		client: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+			{ href: '/my-projects', label: 'My projects', icon: 'folder' },
 		],
 		admin: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
