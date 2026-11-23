@@ -54,6 +54,7 @@
 		client: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
 			{ href: '/my-projects', label: 'My projects', icon: 'folder' },
+			{ href: '/projects/new', label: 'Post a project', icon: 'add_circle' },
 		],
 		admin: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },

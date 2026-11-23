@@ -57,6 +57,7 @@ setUnauthorizedHandler(() => {
 // keeps people away from pages that would show them errors.
 const restricted: [prefix: string, roles: Role[]][] = [
 	['/admin', ['admin']],
+	['/projects/new', ['client']],
 	['/my-projects', ['client']],
 ];
 
