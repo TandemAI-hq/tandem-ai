@@ -24,6 +24,42 @@ export function date(value: string | null | undefined): string {
 	return dateFormat.format(parsed);
 }
 
+export type Tone = 'info' | 'progress' | 'success' | 'danger' | 'neutral';
+
+const tones: Record<string, Tone> = {
+	// projects
+	Open: 'info',
+	'In Progress': 'progress',
+	Completed: 'success',
+	Cancelled: 'neutral',
+
+	// proposals
+	Pending: 'info',
+	Accepted: 'success',
+	Rejected: 'danger',
+	Withdrawn: 'neutral',
+
+	// payment position on an assignment
+	Unpaid: 'danger',
+	'Partially Paid': 'progress',
+	Paid: 'success',
+
+	// individual payments
+	Failed: 'danger',
+
+	// disputes
+	'Under Review': 'progress',
+	Resolved: 'success',
+
+	// accounts
+	Active: 'success',
+	Deactivated: 'neutral'
+};
+
+export function statusTone(status: string): Tone {
+	return tones[status] ?? 'neutral';
+}
+
 export function initials(name: string): string {
 	return name
 		.split(/\s+/)
