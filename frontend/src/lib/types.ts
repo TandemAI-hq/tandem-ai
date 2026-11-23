@@ -37,6 +37,25 @@ export interface Service {
 	category_name: string;
 }
 
+export interface ProjectSummary {
+	project_id: number;
+	title: string;
+	description: string;
+	budget: number;
+	posted_date: string;
+	deadline: string;
+	status: string;
+	completed_date: string | null;
+	client_id: number;
+	client_name: string;
+	service_id: number;
+	service_name: string;
+	category_id: number;
+	category_name: string;
+	proposal_count: number;
+	skills: { skill_id: number; skill_name: string }[];
+}
+
 // A row type for tables that simply display what a view returns.
 export type Row = Record<string, any>;
 
