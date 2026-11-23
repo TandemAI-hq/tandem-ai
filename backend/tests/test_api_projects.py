@@ -47,6 +47,16 @@ def test_full_flow_post_propose_accept(client):
     assert statuses == {"Nimal Perera": "Rejected", "Sara Lindqvist": "Accepted"}
 
 
+def test_unknown_project_is_404(client):
+    login(client, "client1@aifreelance.test")
+    assert client.get("/api/projects/9999").status_code == 404
+    assert client.get("/api/projects/9999/proposals").status_code == 404
+    assert client.post("/api/projects/9999/complete").status_code == 404
+    assert client.post("/api/proposals/9999/accept").status_code == 404
+    login(client, "freelancer1@aifreelance.test")
+    assert _propose(client, 9999, "freelancer1@aifreelance.test").status_code == 404
+
+
 def test_project_list_needs_login(client):
     assert client.get("/api/projects").status_code == 401
 

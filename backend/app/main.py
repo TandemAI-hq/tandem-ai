@@ -8,7 +8,7 @@ from litestar import Litestar, Request, Response, Router
 from litestar.di import Provide
 
 from app import config, db
-from app.db import DbRuleError, NotOwnerError
+from app.db import DbRuleError, NotFoundError, NotOwnerError
 from app.routes import auth, catalogue, projects, proposals
 from app.security import jwt_auth
 
@@ -30,6 +30,8 @@ def handle_rule_error(_: Request, error: DbRuleError) -> Response[dict]:
     """Turn a broken rule into a clear reply"""
     if isinstance(error, NotOwnerError):
         status_code = 403
+    elif isinstance(error, NotFoundError):
+        status_code = 404
     else:
         status_code = 400
     return Response({"status_code": status_code, "detail": str(error)}, status_code=status_code)
