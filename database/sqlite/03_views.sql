@@ -47,3 +47,24 @@ SELECT
        JOIN Project p ON p.project_id = a.project_id
       WHERE p.client_id = c.client_id) AS total_spent
 FROM Client c;
+
+CREATE VIEW vw_project_payment_summary AS
+SELECT
+    pr.project_id,
+    pr.title,
+    pr.status AS project_status,
+    c.client_id,
+    COALESCE(c.organisation_name, c.contact_name) AS client_name,
+    f.freelancer_id,
+    f.full_name AS freelancer_name,
+    a.assignment_id,
+    a.agreed_amount,
+    a.platform_fee,
+    a.amount_paid,
+    ROUND(a.agreed_amount - a.amount_paid, 2) AS outstanding_amount,
+    a.payment_status
+FROM Assignment a
+JOIN Project pr ON pr.project_id = a.project_id
+JOIN Client c ON c.client_id = pr.client_id
+JOIN Proposal p ON p.proposal_id = a.proposal_id
+JOIN Freelancer f ON f.freelancer_id = p.freelancer_id;
