@@ -27,7 +27,8 @@ class NotFoundError(DbRuleError):
 
 def connect(path: str | None = None):
     """Open a database connection."""
-    conn = sqlite3.connect(path or config.DB_PATH)
+    # check_same_thread=False: Each request gets its own connection
+    conn = sqlite3.connect(path or config.DB_PATH, check_same_thread=False)
     # We need forteign keys, in sqlit we have to manually enable
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
