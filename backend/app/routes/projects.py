@@ -26,6 +26,16 @@ PROJECT_SELECT = """
 PUBLIC_ASSIGNMENT_FIELDS = ("assignment_id", "freelancer_id", "freelancer_name", "start_date", "end_date")
 
 
+@dataclass
+class ProjectBody:
+    title: str
+    description: str
+    service_id: int
+    budget: float
+    deadline: str                       # 'YYYY-MM-DD'
+    skill_ids: list[int] = field(default_factory=list)
+
+
 def find_projects(conn, where: list[str], params: list, limit: int = 50, offset: int = 0) -> dict:
     """Exec the project list query with filters"""
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
@@ -177,4 +187,15 @@ async def get_project(project_id: FromPath[int], request: UserRequest, conn: Con
     return project
 
 
-handlers = [list_projects, get_project]
+# posting and managing
+
+@post("/projects", guards=[require_roles("client")])
+async def create_project(data: JSONBody[ProjectBody], request: UserRequest, conn: Conn) -> dict:
+    project_id = procedures.sp_register_project(
+        conn, request.user.client_id, data.title, data.description, data.service_id,
+        data.budget, data.deadline, data.skill_ids,
+    )
+    return {"project_id": project_id}
+
+
+handlers = [list_projects, get_project, create_project]
