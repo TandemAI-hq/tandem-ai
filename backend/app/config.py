@@ -14,3 +14,6 @@ SQLITE_SCRIPTS_DIR = PROJECT_DIR / "database" / "sqlite"
 
 # Secret used to sign login tokens
 JWT_SECRET = os.environ.get("JWT_SECRET", "dev-only-secret-change-me-please-32chars")
+
+# The platform's rate
+PLATFORM_FEE_RATE = 0.15

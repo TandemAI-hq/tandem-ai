@@ -29,6 +29,63 @@ def seeded_conn(tmp_path):
     connection.close()
 
 
+def _make_account(conn, role):
+    n = next(_counter)
+    return db.execute(
+        conn,
+        "INSERT INTO UserAccount (email, password_hash, role) VALUES (?, ?, ?)",
+        (f"{role}{n}@example.test", "not-a-real-hash", role),
+    )
+
+
+def ensure_catalogue(conn):
+    """Create one category, one service and three skills (ids 1-3) if missing."""
+    if db.query_one(conn, "SELECT category_id FROM SkillCategory"):
+        return
+    db.execute(conn, "INSERT INTO SkillCategory (category_name, description) VALUES ('Machine Learning', 'ML')")
+    db.execute(
+        conn,
+        "INSERT INTO AIService (category_id, service_name, description, base_price) "
+        "VALUES (1, 'Model Training', 'Train a model', 500)",
+    )
+    for name in ("Python", "PyTorch", "Scikit-learn"):
+        db.execute(conn, "INSERT INTO AISkill (category_id, skill_name, description) VALUES (1, ?, '')", (name,))
+    conn.commit()
+
+
+def make_freelancer(conn, full_name="Test Freelancer", skill_ids=(), is_active=1):
+    ensure_catalogue(conn)
+    account_id = _make_account(conn, "freelancer")
+    db.execute(conn, "UPDATE UserAccount SET is_active = ? WHERE account_id = ?", (is_active, account_id))
+    freelancer_id = db.execute(
+        conn,
+        "INSERT INTO Freelancer (account_id, full_name, headline, bio, hourly_rate, country, experience_years) "
+        "VALUES (?, ?, 'ML engineer', '', 40, 'Sri Lanka', 3)",
+        (account_id, full_name),
+    )
+    for skill_id in skill_ids:
+        db.execute(
+            conn,
+            "INSERT INTO FreelancerSkill (freelancer_id, skill_id, proficiency) VALUES (?, ?, 'Expert')",
+            (freelancer_id, skill_id),
+        )
+    conn.commit()
+    return freelancer_id
+
+
+def make_client(conn, contact_name="Test Client"):
+    ensure_catalogue(conn)
+    account_id = _make_account(conn, "client")
+    client_id = db.execute(
+        conn,
+        "INSERT INTO Client (account_id, contact_name, organisation_name, client_type, country) "
+        "VALUES (?, ?, NULL, 'Individual', 'Sri Lanka')",
+        (account_id, contact_name),
+    )
+    conn.commit()
+    return client_id
+
+
 # ---------------------------------------------------------------------------
 # API testing helpers
 # ---------------------------------------------------------------------------
