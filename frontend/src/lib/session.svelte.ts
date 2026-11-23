@@ -56,6 +56,7 @@ setUnauthorizedHandler(() => {
 // open to every logged-in user. The API enforces the same rules; this only
 // keeps people away from pages that would show them errors.
 const restricted: [prefix: string, roles: Role[]][] = [
+	['/admin', ['admin']],
 ];
 
 export const publicPaths = ['/', '/login', '/register'];

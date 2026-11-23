@@ -12,6 +12,31 @@ export interface CurrentUser {
 	display_name: string;
 }
 
+export interface Category {
+	category_id: number;
+	category_name: string;
+	description: string;
+	skill_count: number;
+	service_count: number;
+}
+
+export interface Skill {
+	skill_id: number;
+	skill_name: string;
+	description: string;
+	category_id: number;
+	category_name: string;
+}
+
+export interface Service {
+	service_id: number;
+	service_name: string;
+	description: string;
+	base_price: number;
+	category_id: number;
+	category_name: string;
+}
+
 // A row type for tables that simply display what a view returns.
 export type Row = Record<string, any>;
 

@@ -56,6 +56,7 @@
 		],
 		admin: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+			{ href: '/admin/catalogue', label: 'Skills and services', icon: 'category' },
 		],
 		manager: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
