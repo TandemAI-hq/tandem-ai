@@ -30,7 +30,7 @@ AFTER INSERT ON Payment
 FOR EACH ROW
 BEGIN
     UPDATE Assignment
-       SET amount_paid = (SELECT COALESCE(SUM(amount), 0)
+       SET amount_paid = (SELECT ROUND(COALESCE(SUM(amount), 0), 2)
                             FROM Payment
                            WHERE assignment_id = NEW.assignment_id
                              AND status = 'Completed')
@@ -39,7 +39,7 @@ BEGIN
     UPDATE Assignment
        SET payment_status = CASE
                WHEN amount_paid <= 0 THEN 'Unpaid'
-               WHEN amount_paid >= agreed_amount THEN 'Paid'
+               WHEN ROUND(amount_paid, 2) >= ROUND(agreed_amount, 2) THEN 'Paid'
                ELSE 'Partially Paid'
            END
      WHERE assignment_id = NEW.assignment_id;

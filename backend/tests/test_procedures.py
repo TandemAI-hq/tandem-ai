@@ -180,6 +180,18 @@ def test_overpayment_rejected(conn):
     assert _count(conn, "Payment") == 0
 
 
+def test_instalments_sum_exactly_to_paid(conn):
+    _, _, project_id, _, assignment_id = _assigned(conn)
+    for amount in (333.33, 333.33, 333.34):
+        sp.sp_record_payment(conn, assignment_id, amount, "Card")
+    assignment = _row(conn, "Assignment", "assignment_id", assignment_id)
+    assert assignment["payment_status"] == "Paid"
+    assert assignment["amount_paid"] == 1000.0
+    assert sp.fn_project_outstanding(conn, project_id) == 0.0
+    with pytest.raises(db.DbRuleError):
+        sp.sp_record_payment(conn, assignment_id, 0.01, "Card")
+
+
 def test_payment_on_cancelled_project_rejected(conn):
     _, _, project_id, _, assignment_id = _assigned(conn)
     set_project_status(conn, project_id, "Cancelled")

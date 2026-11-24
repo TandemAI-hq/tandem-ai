@@ -238,6 +238,7 @@ def sp_record_payment(conn, assignment_id: int, amount: float, method: str) -> i
     if amount is None or amount <= 0:
         raise DbRuleError("The payment amount must be greater than zero")
 
+    amount = round(amount, 2)
     outstanding = fn_project_outstanding(conn, project["project_id"])
     if amount > outstanding:
         raise DbRuleError(
