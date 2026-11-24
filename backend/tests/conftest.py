@@ -167,3 +167,21 @@ def login(client, email, password=DEMO_PASSWORD):
     response = client.post("/api/auth/login", json={"email": email, "password": password})
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def run_sql(client, sql, params=()):
+    """Change the test database directly, behind the API's back."""
+    connection = db.connect(client.db_path)
+    try:
+        db.execute(connection, sql, params)
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def fetch_one(client, sql, params=()):
+    connection = db.connect(client.db_path)
+    try:
+        return db.query_one(connection, sql, params)
+    finally:
+        connection.close()

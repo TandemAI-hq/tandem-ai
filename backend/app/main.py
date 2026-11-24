@@ -11,7 +11,7 @@ from app import config, db
 from app.db import DbRuleError, NotFoundError, NotOwnerError
 from app.routes import (
     auth, catalogue, clients, freelancers, payments, projects,
-    proposals,
+    proposals, reviews,
 )
 from app.security import jwt_auth
 
@@ -53,6 +53,7 @@ ROUTE_HANDLERS = [
     *projects.handlers,
     *proposals.handlers,
     *payments.handlers,
+    *reviews.handlers,
 ]
 
 
