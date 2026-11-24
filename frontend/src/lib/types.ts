@@ -71,6 +71,17 @@ export interface AssignmentSummary {
 	payment_status?: string;
 }
 
+export interface Review {
+	review_id: number;
+	direction?: 'ClientToFreelancer' | 'FreelancerToClient';
+	rating: number;
+	comment: string;
+	created_at: string;
+	project_id?: number;
+	project_title?: string;
+	reviewer_name?: string;
+}
+
 export interface FreelancerListItem {
 	freelancer_id: number;
 	full_name: string;
