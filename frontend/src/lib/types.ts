@@ -82,6 +82,17 @@ export interface Review {
 	reviewer_name?: string;
 }
 
+export interface Match {
+	freelancer_id: number;
+	full_name: string;
+	headline: string;
+	hourly_rate: number;
+	matched_skills: number;
+	required_skills: number;
+	avg_rating: number;
+	has_proposed: boolean;
+}
+
 export interface FreelancerListItem {
 	freelancer_id: number;
 	full_name: string;

@@ -218,4 +218,20 @@ async def cancel_project(project_id: FromPath[int], request: UserRequest, conn: 
     return {"project_id": project_id, "status": "Cancelled"}
 
 
-handlers = [list_projects, get_project, create_project, complete_project, cancel_project]
+@get("/projects/{project_id:int}/matches")
+async def project_matches(project_id: FromPath[int], request: UserRequest, conn: Conn) -> list[dict]:
+    """Freelancers who has skills that fit the project"""
+    project = get_project_or_404(conn, project_id)
+    require_owner_or_admin(project, request.user)
+
+    matches = procedures.sp_find_freelancers_by_skills(conn, project_id)
+    proposed = {
+        row["freelancer_id"]
+        for row in db.query(conn, "SELECT freelancer_id FROM Proposal WHERE project_id = ?", (project_id,))
+    }
+    for match in matches:
+        match["has_proposed"] = match["freelancer_id"] in proposed
+    return matches
+
+
+handlers = [list_projects, get_project, create_project, complete_project, cancel_project, project_matches]

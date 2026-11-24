@@ -252,3 +252,30 @@ def sp_record_payment(conn, assignment_id: int, amount: float, method: str) -> i
             "VALUES (?, ?, ?, 'Completed', ?)",
             (assignment_id, amount, method, _now()),
         )
+
+
+# Stored procedures: searching and reports
+
+def sp_find_freelancers_by_skills(conn, project_id: int) -> list[dict]:
+    """Active freelancers who have at least one of a project's required skills.    """
+    _get_project(conn, project_id)
+    required = query_one(conn, "SELECT COUNT(*) AS n FROM ProjectSkill WHERE project_id = ?", (project_id,))["n"]
+
+    rows = query(
+        conn,
+        """
+        SELECT f.freelancer_id, f.full_name, f.headline, f.hourly_rate,
+               COUNT(*) AS matched_skills
+          FROM Freelancer f
+          JOIN FreelancerSkill fs ON fs.freelancer_id = f.freelancer_id
+          JOIN ProjectSkill ps    ON ps.skill_id = fs.skill_id
+         WHERE ps.project_id = ?
+         GROUP BY f.freelancer_id, f.full_name, f.headline, f.hourly_rate
+        """,
+        (project_id,),
+    )
+    for row in rows:
+        row["required_skills"] = required
+        row["avg_rating"] = fn_freelancer_avg_rating(conn, row["freelancer_id"])
+    rows.sort(key=lambda r: -r["matched_skills"])
+    return rows
