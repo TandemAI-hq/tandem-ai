@@ -56,6 +56,18 @@ def fn_freelancer_avg_rating(conn, freelancer_id: int) -> float:
     return round(float(row["avg_rating"]), 2)
 
 
+def fn_project_outstanding(conn, project_id: int) -> float:
+    """Agreed amount minus what has been paid; 0 when nobody is assigned yet.    """
+    row = query_one(
+        conn,
+        "SELECT agreed_amount, amount_paid FROM Assignment WHERE project_id = ?",
+        (project_id,),
+    )
+    if row is None:
+        return 0.0
+    return round(row["agreed_amount"] - row["amount_paid"], 2)
+
+
 def fn_freelancer_total_earnings(conn, freelancer_id: int) -> float:
     """What a freelancer has been paid so far, after the platform fee is taken off.    """
     row = query_one(
@@ -208,3 +220,34 @@ def sp_withdraw_proposal(conn, proposal_id: int, freelancer_id: int) -> None:
 
     with transaction(conn):
         execute(conn, "UPDATE Proposal SET status = 'Withdrawn' WHERE proposal_id = ?", (proposal_id,))
+
+
+# Stored procedures: payments
+
+def sp_record_payment(conn, assignment_id: int, amount: float, method: str) -> int:
+    """Record a payment against an assignment. Returns the new payment_id.    """
+    assignment = query_one(conn, "SELECT * FROM Assignment WHERE assignment_id = ?", (assignment_id,))
+    if assignment is None:
+        raise NotFoundError("Assignment not found")
+    project = _get_project(conn, assignment["project_id"])
+
+    if project["status"] not in ("In Progress", "Completed"):
+        raise DbRuleError("Payments can only be recorded for projects that are in progress or completed")
+    if method not in PAYMENT_METHODS:
+        raise DbRuleError("The payment method must be one of: " + ", ".join(PAYMENT_METHODS))
+    if amount is None or amount <= 0:
+        raise DbRuleError("The payment amount must be greater than zero")
+
+    outstanding = fn_project_outstanding(conn, project["project_id"])
+    if amount > outstanding:
+        raise DbRuleError(
+            f"A payment of {amount:.2f} is more than the outstanding amount of {outstanding:.2f}"
+        )
+
+    with transaction(conn):
+        return execute(
+            conn,
+            "INSERT INTO Payment (assignment_id, amount, method, status, payment_date) "
+            "VALUES (?, ?, ?, 'Completed', ?)",
+            (assignment_id, amount, method, _now()),
+        )

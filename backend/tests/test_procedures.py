@@ -34,6 +34,11 @@ def test_functions_return_zero_for_new_freelancer(conn):
     assert sp.fn_freelancer_total_earnings(conn, freelancer_id) == 0.0
 
 
+def test_project_outstanding_is_zero_without_assignment(conn):
+    project_id = make_project(conn, make_client(conn))
+    assert sp.fn_project_outstanding(conn, project_id) == 0.0
+
+
 # --- sp_register_project -----------------------------------------------------
 
 def test_register_project_creates_project_and_skills(conn):
@@ -139,6 +144,44 @@ def test_withdraw_only_own_pending_proposal(conn):
 
     with pytest.raises(db.DbRuleError, match="pending"):
         sp.sp_withdraw_proposal(conn, proposal_id, owner)
+
+
+# --- payments ----------------------------------------------------------------
+
+def test_record_payment_updates_assignment(conn):
+    *_, assignment_id = _assigned(conn)
+    payment_id = sp.sp_record_payment(conn, assignment_id, 250.0, "Card")
+    assert _row(conn, "Payment", "payment_id", payment_id)["status"] == "Completed"
+    assert _row(conn, "Assignment", "assignment_id", assignment_id)["payment_status"] == "Partially Paid"
+
+
+def test_overpayment_rejected(conn):
+    *_, assignment_id = _assigned(conn)
+    with pytest.raises(db.DbRuleError, match="outstanding"):
+        sp.sp_record_payment(conn, assignment_id, 1000.01, "Card")
+    assert _count(conn, "Payment") == 0
+
+
+def test_payment_on_cancelled_project_rejected(conn):
+    _, _, project_id, _, assignment_id = _assigned(conn)
+    set_project_status(conn, project_id, "Cancelled")
+    with pytest.raises(db.DbRuleError, match="in progress or completed"):
+        sp.sp_record_payment(conn, assignment_id, 100.0, "Card")
+
+
+def test_payment_allowed_after_completion(conn):
+    _, _, project_id, _, assignment_id = _assigned(conn)
+    set_project_status(conn, project_id, "Completed")
+    assert sp.sp_record_payment(conn, assignment_id, 100.0, "PayPal") > 0
+
+
+def test_payment_with_bad_amount_or_method_rejected(conn):
+    *_, assignment_id = _assigned(conn)
+    with pytest.raises(db.DbRuleError):
+        sp.sp_record_payment(conn, assignment_id, 0, "Card")
+    with pytest.raises(db.DbRuleError):
+        sp.sp_record_payment(conn, assignment_id, 10.0, "Cheque")
+    assert _count(conn, "Payment") == 0
 
 
 # --- completing and cancelling ----------------------------------------------
