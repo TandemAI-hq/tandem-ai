@@ -71,6 +71,18 @@ export interface AssignmentSummary {
 	payment_status?: string;
 }
 
+export interface FreelancerListItem {
+	freelancer_id: number;
+	full_name: string;
+	headline: string;
+	country: string;
+	hourly_rate: number;
+	experience_years: number;
+	avg_rating: number;
+	projects_completed: number;
+	skills: string[];
+}
+
 // A row type for tables that simply display what a view returns.
 export type Row = Record<string, any>;
 

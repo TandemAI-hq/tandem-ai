@@ -55,6 +55,7 @@
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
 			{ href: '/my-projects', label: 'My projects', icon: 'folder' },
 			{ href: '/projects/new', label: 'Post a project', icon: 'add_circle' },
+			{ href: '/freelancers', label: 'Find freelancers', icon: 'group' },
 		],
 		admin: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },

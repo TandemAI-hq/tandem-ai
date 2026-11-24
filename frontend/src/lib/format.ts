@@ -13,6 +13,10 @@ export function number(value: number | null | undefined): string {
 	return numberFormat.format(value ?? 0);
 }
 
+export function rating(value: number | null | undefined): string {
+	return value ? value.toFixed(1) : '-';
+}
+
 /** Accepts '2026-09-25' and '2026-09-25 10:10:00'. */
 function parse(value: string): Date {
 	return new Date(value);
