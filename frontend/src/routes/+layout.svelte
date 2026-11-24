@@ -50,6 +50,7 @@
 		freelancer: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
 			{ href: '/projects', label: 'Find projects', icon: 'search' },
+			{ href: '/proposals', label: 'My proposals', icon: 'description' },
 			{ href: '/payments', label: 'Payments', icon: 'payments' },
 		],
 		client: [

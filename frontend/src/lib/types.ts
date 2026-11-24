@@ -82,6 +82,15 @@ export interface Review {
 	reviewer_name?: string;
 }
 
+export interface MyProposal {
+	proposal_id: number;
+	bid_amount: number;
+	estimated_days: number;
+	cover_letter: string;
+	status: string;
+	submitted_at: string;
+}
+
 export interface Match {
 	freelancer_id: number;
 	full_name: string;
