@@ -99,7 +99,7 @@ jwt_auth = JWTCookieAuth[CurrentUser, Token](
     token_secret=config.JWT_SECRET,
     default_token_expiration=timedelta(hours=1),
     # Routes that must work without being logged in.
-    exclude=["/api/auth/login", "/api/auth/register", "/schema"],
+    exclude=["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/schema"],
 )
 
 
