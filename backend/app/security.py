@@ -97,7 +97,7 @@ def _retrieve_user(token: Token, connection: ASGIConnection) -> CurrentUser | No
 jwt_auth = JWTCookieAuth[CurrentUser, Token](
     retrieve_user_handler=_retrieve_user,
     token_secret=config.JWT_SECRET,
-    default_token_expiration=timedelta(hours=1),
+    default_token_expiration=timedelta(hours=12),
     # Routes that must work without being logged in.
     exclude=["/api/auth/login", "/api/auth/register", "/api/auth/logout", "/schema"],
 )
