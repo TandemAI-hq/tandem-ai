@@ -50,12 +50,14 @@
 		freelancer: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
 			{ href: '/projects', label: 'Find projects', icon: 'search' },
+			{ href: '/payments', label: 'Payments', icon: 'payments' },
 		],
 		client: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
 			{ href: '/my-projects', label: 'My projects', icon: 'folder' },
 			{ href: '/projects/new', label: 'Post a project', icon: 'add_circle' },
 			{ href: '/freelancers', label: 'Find freelancers', icon: 'group' },
+			{ href: '/payments', label: 'Payments', icon: 'payments' },
 		],
 		admin: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
