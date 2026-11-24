@@ -9,7 +9,10 @@ from litestar.di import Provide
 
 from app import config, db
 from app.db import DbRuleError, NotFoundError, NotOwnerError
-from app.routes import auth, catalogue, freelancers, payments, projects, proposals
+from app.routes import (
+    auth, catalogue, clients, freelancers, payments, projects,
+    proposals,
+)
 from app.security import jwt_auth
 
 
@@ -46,6 +49,7 @@ ROUTE_HANDLERS = [
     *auth.handlers,
     *catalogue.handlers,
     *freelancers.handlers,
+    *clients.handlers,
     *projects.handlers,
     *proposals.handlers,
     *payments.handlers,
