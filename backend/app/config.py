@@ -16,4 +16,4 @@ SQLITE_SCRIPTS_DIR = PROJECT_DIR / "database" / "sqlite"
 JWT_SECRET = os.environ.get("JWT_SECRET", "dev-only-secret-change-me-please-32chars")
 
 # The platform's rate
-PLATFORM_FEE_RATE = 0.15
+PLATFORM_FEE_RATE = 0.10

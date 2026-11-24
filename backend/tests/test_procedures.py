@@ -28,6 +28,13 @@ def _assigned(conn, bid=1000.0):
     return client_id, freelancer_id, project_id, proposal_id, assignment_id
 
 
+# --- functions ---------------------------------------------------------------
+
+def test_platform_fee_is_ten_percent_rounded():
+    assert sp.fn_platform_fee(1000.0) == 100.0
+    assert sp.fn_platform_fee(333.33) == 33.33
+
+
 def test_functions_return_zero_for_new_freelancer(conn):
     freelancer_id = make_freelancer(conn)
     assert sp.fn_freelancer_avg_rating(conn, freelancer_id) == 0.0
@@ -107,6 +114,17 @@ def test_submit_proposal_twice_rejected(conn):
     sp.sp_submit_proposal(conn, project_id, freelancer_id, 900.0, 10, "Hello")
     with pytest.raises(db.DbRuleError, match="already submitted"):
         sp.sp_submit_proposal(conn, project_id, freelancer_id, 800.0, 10, "Again")
+
+
+def test_accept_proposal_creates_assignment_with_fee(conn):
+    client_id = make_client(conn)
+    project_id = make_project(conn, client_id)
+    proposal_id = make_proposal(conn, project_id, make_freelancer(conn), 1234.5)
+    assignment_id = sp.sp_accept_proposal(conn, proposal_id, client_id)
+    assignment = _row(conn, "Assignment", "assignment_id", assignment_id)
+    assert (assignment["agreed_amount"], assignment["platform_fee"]) == (1234.5, 123.45)
+    assert _row(conn, "Project", "project_id", project_id)["status"] == "In Progress"
+    assert _row(conn, "Proposal", "proposal_id", proposal_id)["status"] == "Accepted"
 
 
 def test_accept_proposal_by_other_client_is_not_owner(conn):
