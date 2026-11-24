@@ -123,6 +123,17 @@ def make_assignment(conn, proposal_id):
     return assignment_id
 
 
+def make_payment(conn, assignment_id, amount, status="Completed"):
+    payment_id = db.execute(
+        conn,
+        "INSERT INTO Payment (assignment_id, amount, method, status, payment_date) "
+        "VALUES (?, ?, 'Card', ?, '2026-03-01 10:00:00')",
+        (assignment_id, amount, status),
+    )
+    conn.commit()
+    return payment_id
+
+
 def set_project_status(conn, project_id, status):
     db.execute(conn, "UPDATE Project SET status = ? WHERE project_id = ?", (status, project_id))
     conn.commit()

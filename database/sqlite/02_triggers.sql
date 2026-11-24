@@ -25,6 +25,26 @@ BEGIN
        AND status = 'Pending';
 END;
 
+CREATE TRIGGER trg_payment_after_insert
+AFTER INSERT ON Payment
+FOR EACH ROW
+BEGIN
+    UPDATE Assignment
+       SET amount_paid = (SELECT COALESCE(SUM(amount), 0)
+                            FROM Payment
+                           WHERE assignment_id = NEW.assignment_id
+                             AND status = 'Completed')
+     WHERE assignment_id = NEW.assignment_id;
+
+    UPDATE Assignment
+       SET payment_status = CASE
+               WHEN amount_paid <= 0 THEN 'Unpaid'
+               WHEN amount_paid >= agreed_amount THEN 'Paid'
+               ELSE 'Partially Paid'
+           END
+     WHERE assignment_id = NEW.assignment_id;
+END;
+
 CREATE TRIGGER trg_review_check_project_completed
 BEFORE INSERT ON Review
 FOR EACH ROW
