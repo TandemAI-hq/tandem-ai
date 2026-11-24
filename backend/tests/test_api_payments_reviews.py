@@ -5,6 +5,71 @@ def _pay(client, assignment_id, amount, method="Card"):
     return client.post(f"/api/assignments/{assignment_id}/payments", json={"amount": amount, "method": method})
 
 
+# --- payments ----------------------------------------------------------------
+
+def test_pay_in_instalments_until_paid(client):
+    login(client, "client6@aifreelance.test")           # assignment 5: agreed 2900, already paid 1500
+    first = _pay(client, 5, 400)
+    assert first.status_code == 201, first.text
+    assert first.json()["assignment"] == {"amount_paid": 1900, "outstanding_amount": 1000, "payment_status": "Partially Paid"}
+
+    second = _pay(client, 5, 1000, "Bank Transfer")
+    assert second.json()["assignment"]["payment_status"] == "Paid"
+    assert second.json()["assignment"]["outstanding_amount"] == 0
+
+    extra = _pay(client, 5, 0.01)
+    assert extra.status_code == 400 and "outstanding" in extra.json()["detail"]
+
+
+def test_unpaid_assignment_becomes_paid_in_one_payment(client):
+    login(client, "client8@aifreelance.test")           # assignment 6: agreed 2500, nothing completed yet
+    assert fetch_one(client, "SELECT payment_status FROM Assignment WHERE assignment_id = 6")["payment_status"] == "Unpaid"
+    assert _pay(client, 6, 2500).json()["assignment"]["payment_status"] == "Paid"
+
+
+def test_overpayment_and_bad_input_are_400(client):
+    login(client, "client6@aifreelance.test")
+    before = fetch_one(client, "SELECT COUNT(*) AS n FROM Payment")["n"]
+    assert _pay(client, 5, 1400.01).status_code == 400
+    assert _pay(client, 5, 0).status_code == 400
+    assert _pay(client, 5, -20).status_code == 400
+    assert _pay(client, 5, 100, "Cheque").status_code == 400
+    assert _pay(client, 9999, 100).status_code == 404
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM Payment")["n"] == before
+
+
+def test_other_client_cannot_pay_on_someone_elses_assignment(client):
+    login(client, "client1@aifreelance.test")
+    assert _pay(client, 5, 100).status_code == 403
+    login(client, "freelancer2@aifreelance.test")       # the assigned freelancer cannot pay either
+    assert _pay(client, 5, 100).status_code == 403
+    assert fetch_one(client, "SELECT amount_paid FROM Assignment WHERE assignment_id = 5")["amount_paid"] == 1500
+
+
+def test_payment_on_cancelled_project_is_400(client):
+    login(client, "client5@aifreelance.test")           # assignment 10 belongs to cancelled project 14
+    assert _pay(client, 10, 100).status_code == 400
+
+
+def test_my_payments_and_assignments(client):
+    login(client, "freelancer1@aifreelance.test")
+    payments = client.get("/api/payments/mine").json()
+    assert len(payments) == 4 and {p["status"] for p in payments} == {"Completed", "Failed"}
+    assert {"payment_id", "project_id", "title", "amount", "method", "status", "payment_date", "other_party"} <= set(payments[0])
+    assert all(p["other_party"] == "FinEdge Analytics" for p in payments)
+
+    login(client, "client3@aifreelance.test")
+    assert len(client.get("/api/payments/mine").json()) == 5
+
+    login(client, "freelancer6@aifreelance.test")
+    assignments = client.get("/api/assignments/mine").json()
+    assert {a["project_id"] for a in assignments} == {1, 14}
+    assert {"title", "project_status", "agreed_amount", "amount_paid", "outstanding_amount", "payment_status", "start_date"} <= set(assignments[0])
+
+    login(client, "client5@aifreelance.test")
+    assert {a["project_id"] for a in client.get("/api/assignments/mine").json()} == {4, 14}
+
+
 # --- reviews -----------------------------------------------------------------
 
 def test_both_sides_review_after_completion(client):
