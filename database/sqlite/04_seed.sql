@@ -236,3 +236,74 @@ INSERT INTO Assignment (assignment_id, project_id, proposal_id, agreed_amount, p
 ( 9, 13, 31, 1350, 135, '2026-05-16'),
 (10, 14, 33, 5000, 500, '2026-08-28'),
 (11, 15, 35, 3300, 330, '2026-06-28');
+
+-- ---------------------------------------------------------------------
+-- Payments. trg_payment_after_insert recalculates amount_paid and
+-- payment_status on the assignment after each row.
+-- Only 'Completed' payments count; one is Failed and one is Pending.
+-- ---------------------------------------------------------------------
+INSERT INTO Payment (payment_id, assignment_id, amount, method, status, payment_date) VALUES
+( 1,  9,  675, 'Card',          'Completed', '2026-06-05 10:00:00'),
+( 2,  1, 2400, 'Bank Transfer', 'Completed', '2026-07-15 09:30:00'),
+( 3,  2, 1150, 'Card',          'Completed', '2026-07-20 14:10:00'),
+( 4,  9,  675, 'Card',          'Completed', '2026-07-25 11:20:00'),
+( 5, 11, 1650, 'PayPal',        'Completed', '2026-08-01 16:00:00'),
+( 6,  3, 2000, 'Bank Transfer', 'Completed', '2026-08-15 10:45:00'),
+( 7,  4, 1800, 'Card',          'Completed', '2026-09-05 13:00:00'),
+( 8,  2, 1150, 'Card',          'Completed', '2026-09-10 09:15:00'),
+( 9,  5, 1000, 'PayPal',        'Completed', '2026-09-15 15:30:00'),
+(10, 10, 1500, 'Bank Transfer', 'Completed', '2026-09-20 12:00:00'),
+(11,  1, 2400, 'Bank Transfer', 'Completed', '2026-09-25 10:10:00'),
+(12,  3, 1000, 'Bank Transfer', 'Completed', '2026-10-01 11:00:00'),
+(13, 11, 1650, 'PayPal',        'Completed', '2026-10-05 14:40:00'),
+(14,  7, 1500, 'Card',          'Completed', '2026-10-10 09:50:00'),
+(15,  3, 1000, 'Card',          'Failed',    '2026-10-20 16:20:00'),
+(16,  5,  500, 'PayPal',        'Completed', '2026-10-20 17:05:00'),
+(17,  3, 1000, 'PayPal',        'Completed', '2026-10-28 10:30:00'),
+(18,  8, 1450, 'Bank Transfer', 'Completed', '2026-10-30 13:15:00'),
+(19,  4, 1200, 'Card',          'Completed', '2026-11-05 11:45:00'),
+(20,  6, 1250, 'Bank Transfer', 'Pending',   '2026-11-10 09:00:00');
+
+-- ---------------------------------------------------------------------
+-- Completed projects.
+-- ---------------------------------------------------------------------
+UPDATE Project SET status = 'Completed', completed_date = '2026-07-25' WHERE project_id = 13;
+UPDATE Project SET status = 'Completed', completed_date = '2026-09-10' WHERE project_id = 2;
+UPDATE Project SET status = 'Completed', completed_date = '2026-09-25' WHERE project_id = 1;
+UPDATE Project SET status = 'Completed', completed_date = '2026-10-05' WHERE project_id = 15;
+UPDATE Project SET status = 'Completed', completed_date = '2026-10-28' WHERE project_id = 3;
+UPDATE Project SET status = 'Completed', completed_date = '2026-11-05' WHERE project_id = 4;
+
+UPDATE Assignment SET end_date = '2026-07-25' WHERE project_id = 13;
+UPDATE Assignment SET end_date = '2026-09-10' WHERE project_id = 2;
+UPDATE Assignment SET end_date = '2026-09-25' WHERE project_id = 1;
+UPDATE Assignment SET end_date = '2026-10-05' WHERE project_id = 15;
+UPDATE Assignment SET end_date = '2026-10-28' WHERE project_id = 3;
+UPDATE Assignment SET end_date = '2026-11-05' WHERE project_id = 4;
+
+-- ---------------------------------------------------------------------
+-- Cancelled projects.
+--   12: cancelled by the client while still Open; pending proposals rejected.
+--   14: cancelled by an administrator while In Progress, after a dispute.
+-- ---------------------------------------------------------------------
+UPDATE Proposal SET status = 'Rejected' WHERE project_id = 12 AND status = 'Pending';
+UPDATE Project  SET status = 'Cancelled' WHERE project_id = 12;
+
+UPDATE Project    SET status = 'Cancelled' WHERE project_id = 14;
+UPDATE Assignment SET end_date = '2026-10-15' WHERE project_id = 14;
+
+-- ---------------------------------------------------------------------
+-- Reviews (only allowed on Completed projects by trg_review_check_project_completed).
+-- ---------------------------------------------------------------------
+INSERT INTO Review (review_id, project_id, direction, rating, comment, created_at) VALUES
+( 1, 13, 'ClientToFreelancer', 5, 'Clear dashboard, delivered early and easy to hand over to our sales team.',  '2026-07-27 10:00:00'),
+( 2, 13, 'FreelancerToClient', 5, 'Well-prepared data and quick answers to every question.',                    '2026-07-28 09:30:00'),
+( 3,  2, 'ClientToFreelancer', 4, 'Forecasts were accurate for most markets; one market needed a second pass.', '2026-09-12 14:00:00'),
+( 4,  2, 'FreelancerToClient', 5, 'Great collaboration and prompt payment.',                                    '2026-09-13 11:15:00'),
+( 5,  1, 'ClientToFreelancer', 5, 'Excellent detector and very thorough validation report.',                    '2026-09-27 09:45:00'),
+( 6,  1, 'FreelancerToClient', 4, 'Good brief; access to the image archive took a while to arrange.',           '2026-09-28 16:20:00'),
+( 7, 15, 'ClientToFreelancer', 4, 'Recognition accuracy met the target. Documentation could be fuller.',        '2026-10-07 10:30:00'),
+( 8, 15, 'FreelancerToClient', 3, 'Feedback on deliverables was slow, which delayed the final milestone.',      '2026-10-08 13:00:00'),
+( 9,  3, 'ClientToFreelancer', 5, 'The reason codes made the model easy to explain to our risk committee.',     '2026-10-30 15:10:00'),
+(10,  3, 'FreelancerToClient', 4, 'Professional team. One card payment failed but was sorted out quickly.',     '2026-10-31 09:00:00'),
+(11,  4, 'ClientToFreelancer', 5, 'Click-through on recommendations is up noticeably since launch.',            '2026-11-07 11:40:00');
