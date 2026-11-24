@@ -56,6 +56,21 @@ export interface ProjectSummary {
 	skills: { skill_id: number; skill_name: string }[];
 }
 
+export interface AssignmentSummary {
+	assignment_id: number;
+	freelancer_id: number;
+	freelancer_name: string;
+	start_date: string;
+	end_date: string | null;
+	// The money fields are only sent to the project's client, its assigned
+	// freelancer and staff. Everyone else sees who is assigned, nothing more.
+	agreed_amount?: number;
+	platform_fee?: number;
+	amount_paid?: number;
+	outstanding_amount?: number;
+	payment_status?: string;
+}
+
 // A row type for tables that simply display what a view returns.
 export type Row = Record<string, any>;
 
