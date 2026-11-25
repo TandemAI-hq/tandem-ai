@@ -10,6 +10,11 @@ TABLES = [
 ]
 
 
+def test_all_sixteen_tables_exist(conn):
+    rows = db.query(conn, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+    assert sorted(r["name"] for r in rows) == sorted(TABLES)
+
+
 def test_duplicate_proposal_rejected(conn):
     client_id = make_client(conn)
     freelancer_id = make_freelancer(conn)

@@ -185,3 +185,20 @@ CREATE TABLE Review (
     CONSTRAINT CK_Review_direction CHECK (direction IN ('ClientToFreelancer', 'FreelancerToClient')),
     CONSTRAINT CK_Review_rating CHECK (rating BETWEEN 1 AND 5)
 );
+
+CREATE TABLE Dispute (
+    dispute_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    raised_by_account_id INTEGER NOT NULL,
+    subject TEXT NOT NULL,
+    description TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Open',
+    resolution_note TEXT,
+    resolved_by_staff_id INTEGER,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TEXT,
+    CONSTRAINT FK_Dispute_project FOREIGN KEY (project_id) REFERENCES Project (project_id),
+    CONSTRAINT FK_Dispute_account FOREIGN KEY (raised_by_account_id) REFERENCES UserAccount (account_id),
+    CONSTRAINT FK_Dispute_staff FOREIGN KEY (resolved_by_staff_id) REFERENCES Staff (staff_id),
+    CONSTRAINT CK_Dispute_status CHECK (status IN ('Open', 'Under Review', 'Resolved', 'Rejected'))
+);
