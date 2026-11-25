@@ -14,7 +14,7 @@ export function number(value: number | null | undefined): string {
 }
 
 export function rating(value: number | null | undefined): string {
-	return value ? value.toFixed(1) : '-';
+	return value ? value.toFixed(1) : 'No ratings yet';
 }
 
 /** Accepts '2026-09-25' and '2026-09-25 10:10:00'. */
