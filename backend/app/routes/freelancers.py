@@ -10,6 +10,32 @@ from app.db import DbRuleError
 from app.routes.common import Conn, UserRequest, found
 from app.security import require_roles
 
+FREELANCER_ONLY = [require_roles("freelancer")]
+PROFICIENCY_LEVELS = ("Beginner", "Intermediate", "Expert")
+
+
+@dataclass
+class FreelancerProfileBody:
+    full_name: str
+    headline: str = ""
+    bio: str = ""
+    hourly_rate: float = 0
+    country: str = ""
+    experience_years: int = 0
+
+
+@dataclass
+class SkillItem:
+    skill_id: int
+    proficiency: str = "Intermediate"
+
+
+@dataclass
+class ServiceItem:
+    service_id: int
+    price: float
+
+
 def freelancer_skills(conn, freelancer_id: int) -> list[dict]:
     return db.query(
         conn,
@@ -140,4 +166,55 @@ def _freelancer_detail(conn, freelancer_id: int) -> dict:
     return freelancer
 
 
-handlers = [list_freelancers, get_freelancer]
+@put("/freelancers/me", guards=FREELANCER_ONLY)
+async def update_my_profile(data: JSONBody[FreelancerProfileBody], request: UserRequest, conn: Conn) -> dict:
+    if not data.full_name.strip():
+        raise DbRuleError("Enter your name")
+    freelancer_id = request.user.freelancer_id
+    with db.transaction(conn):
+        db.execute(
+            conn,
+            "UPDATE Freelancer SET full_name = ?, headline = ?, bio = ?, hourly_rate = ?, country = ?, "
+            "experience_years = ? WHERE freelancer_id = ?",
+            (data.full_name.strip(), data.headline.strip(), data.bio.strip(), data.hourly_rate,
+             data.country.strip(), data.experience_years, freelancer_id),
+        )
+    return _freelancer_detail(conn, freelancer_id)
+
+
+@put("/freelancers/me/skills", guards=FREELANCER_ONLY)
+async def replace_my_skills(data: JSONBody[list[SkillItem]], request: UserRequest, conn: Conn) -> list[dict]:
+    """Replace the freelancer's whole skill list with the one sent."""
+    freelancer_id = request.user.freelancer_id
+    for item in data:
+        if item.proficiency not in PROFICIENCY_LEVELS:
+            raise DbRuleError("Proficiency must be one of: " + ", ".join(PROFICIENCY_LEVELS))
+
+    # Delete-then-insert inside one transaction: if any insert fails the old one is kept.
+    with db.transaction(conn):
+        db.execute(conn, "DELETE FROM FreelancerSkill WHERE freelancer_id = ?", (freelancer_id,))
+        for skill_id, proficiency in {item.skill_id: item.proficiency for item in data}.items():
+            db.execute(
+                conn,
+                "INSERT INTO FreelancerSkill (freelancer_id, skill_id, proficiency) VALUES (?, ?, ?)",
+                (freelancer_id, skill_id, proficiency),
+            )
+    return freelancer_skills(conn, freelancer_id)
+
+
+@put("/freelancers/me/services", guards=FREELANCER_ONLY)
+async def replace_my_services(data: JSONBody[list[ServiceItem]], request: UserRequest, conn: Conn) -> list[dict]:
+    """Replace the freelancer's whole service list with the one sent."""
+    freelancer_id = request.user.freelancer_id
+    with db.transaction(conn):
+        db.execute(conn, "DELETE FROM FreelancerService WHERE freelancer_id = ?", (freelancer_id,))
+        for service_id, price in {item.service_id: item.price for item in data}.items():
+            db.execute(
+                conn,
+                "INSERT INTO FreelancerService (freelancer_id, service_id, price) VALUES (?, ?, ?)",
+                (freelancer_id, service_id, price),
+            )
+    return freelancer_services(conn, freelancer_id)
+
+
+handlers = [list_freelancers, get_freelancer, update_my_profile, replace_my_skills, replace_my_services]

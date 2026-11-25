@@ -56,3 +56,61 @@ def test_catalogue_changes_need_admin(client):
         login(client, email)
         assert client.post("/api/categories", json=body).status_code == 403
         assert client.delete("/api/skills/1").status_code == 403
+
+
+# --- freelancers -------------------------------------------------------------
+
+def test_freelancer_list_and_filters(client):
+    login(client, "client1@aifreelance.test")
+    everyone = client.get("/api/freelancers").json()
+    assert len(everyone) == 10
+    assert {"freelancer_id", "full_name", "headline", "hourly_rate", "avg_rating", "skills"} <= set(everyone[0])
+
+    with_object_detection = client.get("/api/freelancers", params={"skill_id": 10}).json()
+    assert {f["full_name"] for f in with_object_detection} == {"Priya Nair", "Mei Tanaka"}
+
+    in_gen_ai = client.get("/api/freelancers", params={"category_id": 5}).json()
+    assert {f["full_name"] for f in in_gen_ai} == {"Ayesha Fernando", "Lucas Almeida", "Hannah Becker"}
+
+    assert [f["full_name"] for f in client.get("/api/freelancers", params={"q": "tanaka"}).json()] == ["Mei Tanaka"]
+
+
+def test_freelancer_list_needs_login(client):
+    assert client.get("/api/freelancers").status_code == 401
+
+
+def test_freelancer_detail(client):
+    login(client, "client1@aifreelance.test")
+    body = client.get("/api/freelancers/6").json()
+    assert body["full_name"] == "Mei Tanaka"
+    assert body["avg_rating"] == 5.0
+    assert {s["skill_name"] for s in body["skills"]} >= {"Object Detection", "PyTorch"}
+    assert {s["service_name"] for s in body["services"]} == {"Image Recognition System", "Video Analytics"}
+    assert len(body["reviews"]) == 1 and body["reviews"][0]["rating"] == 5
+    assert body["summary"]["projects_won"] == 2
+    assert "password_hash" not in body
+    assert client.get("/api/freelancers/9999").status_code == 404
+
+
+def test_freelancer_updates_own_profile_skills_and_services(client):
+    login(client, "freelancer5@aifreelance.test")
+    updated = client.put("/api/freelancers/me", json={
+        "full_name": "Daniel Okafor", "headline": "Senior BI developer", "bio": "New bio",
+        "hourly_rate": 48.5, "country": "Nigeria", "experience_years": 5,
+    })
+    assert updated.status_code == 200 and updated.json()["headline"] == "Senior BI developer"
+
+    skills = client.put("/api/freelancers/me/skills", json=[
+        {"skill_id": 16, "proficiency": "Expert"}, {"skill_id": 1, "proficiency": "Beginner"},
+    ])
+    assert skills.status_code == 200
+    assert {(s["skill_id"], s["proficiency"]) for s in skills.json()} == {(16, "Expert"), (1, "Beginner")}
+
+    services = client.put("/api/freelancers/me/services", json=[{"service_id": 11, "price": 900}])
+    assert services.status_code == 200
+    assert [(s["service_id"], s["price"]) for s in services.json()] == [(11, 900)]
+
+
+def test_client_cannot_use_freelancer_profile_routes(client):
+    login(client, "client1@aifreelance.test")
+    assert client.put("/api/freelancers/me/skills", json=[]).status_code == 403
