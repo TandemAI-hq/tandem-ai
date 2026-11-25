@@ -61,6 +61,7 @@ const restricted: [prefix: string, roles: Role[]][] = [
 	['/my-projects', ['client']],
 	['/proposals', ['freelancer']],
 	['/assignments', ['freelancer']],
+	['/profile', ['freelancer', 'client']]
 ];
 
 export const publicPaths = ['/', '/login', '/register'];

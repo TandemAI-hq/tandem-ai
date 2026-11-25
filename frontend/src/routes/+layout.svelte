@@ -53,6 +53,7 @@
 			{ href: '/proposals', label: 'My proposals', icon: 'description' },
 			{ href: '/assignments', label: 'My work', icon: 'work' },
 			{ href: '/payments', label: 'Payments', icon: 'payments' },
+			{ href: '/profile', label: 'Profile', icon: 'person' }
 		],
 		client: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -60,6 +61,7 @@
 			{ href: '/projects/new', label: 'Post a project', icon: 'add_circle' },
 			{ href: '/freelancers', label: 'Find freelancers', icon: 'group' },
 			{ href: '/payments', label: 'Payments', icon: 'payments' },
+			{ href: '/profile', label: 'Profile', icon: 'person' }
 		],
 		admin: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
