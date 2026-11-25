@@ -51,6 +51,9 @@ async def register(data: JSONBody[RegisterBody], conn: Conn) -> Response[dict]:
     full_name = data.full_name.strip()
     organisation = (data.organisation_name or "").strip() or None
 
+    # Staff accs are created by an admin, no self registration available
+    if data.role not in ("freelancer", "client"):
+        raise DbRuleError("You can register as a freelancer or as a client")
     if not EMAIL_PATTERN.match(email):
         raise DbRuleError("Enter a valid email address")
     if len(data.password) < 8:

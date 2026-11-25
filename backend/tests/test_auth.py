@@ -83,6 +83,15 @@ def test_register_duplicate_email_is_400(client):
     assert fetch_one(client, "SELECT COUNT(*) AS n FROM Client")["n"] == 10
 
 
+@pytest.mark.parametrize("role", ["admin", "manager"])
+def test_register_as_staff_is_rejected(client, role):
+    response = client.post("/api/auth/register", json={
+        "role": role, "email": "sneaky@example.test", "password": "longenough1", "full_name": "Sneaky",
+    })
+    assert response.status_code == 400
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM UserAccount WHERE email = 'sneaky@example.test'")["n"] == 0
+
+
 @pytest.mark.parametrize("change", [{"password": "short"}, {"email": "not-an-email"}, {"full_name": "  "}])
 def test_register_with_invalid_details_is_400(client, change):
     body = {"role": "client", "email": "ok@example.test", "password": "longenough1", "full_name": "Ok Name"}
