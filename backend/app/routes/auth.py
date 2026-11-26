@@ -35,11 +35,13 @@ class RegisterBody:
 async def login(data: JSONBody[LoginBody], conn: Conn) -> Response[dict]:
     account = db.query_one(
         conn,
-        "SELECT account_id, password_hash FROM UserAccount WHERE email = ?",
+        "SELECT account_id, password_hash, is_active FROM UserAccount WHERE email = ?",
         (data.email.strip().lower(),),
     )
     if account is None or not verify_password(data.password, account["password_hash"]):
         raise NotAuthorizedException("Incorrect email or password")
+    if not account["is_active"]:
+        raise NotAuthorizedException("This account has been deactivated. Please contact an administrator")
 
     user = load_user(conn, account["account_id"])
     return _login_response(user, status_code=200)

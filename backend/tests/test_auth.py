@@ -110,6 +110,20 @@ def test_logout_ends_the_session(client):
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_deactivated_account_cannot_log_in(client):
+    run_sql(client, "UPDATE UserAccount SET is_active = 0 WHERE email = 'client2@aifreelance.test'")
+    response = client.post("/api/auth/login", json={"email": "client2@aifreelance.test", "password": "Password123!"})
+    assert response.status_code == 401
+    assert "deactivated" in response.json()["detail"]
+
+
+def test_deactivated_account_session_stops_working(client):
+    login(client, "client2@aifreelance.test")
+    assert client.get("/api/auth/me").status_code == 200
+    run_sql(client, "UPDATE UserAccount SET is_active = 0 WHERE email = 'client2@aifreelance.test'")
+    assert client.get("/api/auth/me").status_code == 401
+
+
 def test_role_guard_blocks_wrong_role():
     class FakeConnection:
         user = security.CurrentUser(
