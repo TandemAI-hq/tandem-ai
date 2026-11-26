@@ -423,3 +423,54 @@
 		{/if}
 	</Modal>
 {/if}
+
+<style>
+	.head {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		margin-bottom: var(--space-5);
+	}
+	.head h1 {
+		font-size: 2rem;
+		max-width: 26ch;
+	}
+	.skills {
+		margin-top: var(--space-2);
+	}
+	.proposals {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.proposals li {
+		padding: var(--space-4) var(--space-5);
+		border-bottom: 1px solid var(--md-sys-color-outline-variant);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+	.proposals li:last-child {
+		border-bottom: none;
+	}
+	.person {
+		font-weight: 500;
+	}
+	.bid {
+		font-size: 0.875rem;
+		gap: var(--space-4);
+		font-variant-numeric: tabular-nums;
+	}
+	.explanation {
+		margin-top: var(--space-2);
+		font-size: 0.875rem;
+		color: var(--md-sys-color-on-surface-variant);
+		max-width: 52ch;
+	}
+	.dialog-actions {
+		margin-top: var(--space-5);
+	}
+	aside :global(.button) {
+		width: 100%;
+	}
+</style>
