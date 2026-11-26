@@ -91,6 +91,22 @@ export interface MyProposal {
 	submitted_at: string;
 }
 
+export interface ProjectDetail extends ProjectSummary {
+	client: { client_id: number; client_name: string; client_type: string; country: string };
+	assignment: AssignmentSummary | null;
+	reviews: Review[];
+	my_proposal: MyProposal | null;
+	viewer: { is_owner: boolean; is_assigned_freelancer: boolean };
+}
+
+export interface Proposal extends MyProposal {
+	freelancer_id: number;
+	freelancer_name: string;
+	headline: string;
+	avg_rating: number;
+	projects_completed: number;
+}
+
 export interface Match {
 	freelancer_id: number;
 	full_name: string;
