@@ -61,6 +61,7 @@ const restricted: [prefix: string, roles: Role[]][] = [
 	['/my-projects', ['client']],
 	['/proposals', ['freelancer']],
 	['/assignments', ['freelancer']],
+	['/disputes', ['freelancer', 'client']],
 	['/profile', ['freelancer', 'client']]
 ];
 
