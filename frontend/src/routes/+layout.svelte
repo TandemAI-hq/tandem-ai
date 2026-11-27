@@ -72,6 +72,7 @@
 			{ href: '/admin/projects', label: 'Projects', icon: 'folder' },
 			{ href: '/admin/proposals', label: 'Proposals', icon: 'description' },
 			{ href: '/admin/payments', label: 'Payments', icon: 'payments' },
+			{ href: '/admin/disputes', label: 'Disputes', icon: 'gavel' },
 		],
 		manager: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
