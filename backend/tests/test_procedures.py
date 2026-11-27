@@ -286,3 +286,29 @@ def test_revenue_report_empty_range(conn):
     report = sp.sp_revenue_report(conn, "2020-01-01", "2020-12-31")
     assert (report["payment_count"], report["total_payments"], report["platform_revenue"]) == (0, 0.0, 0.0)
     assert report["by_month"] == []
+
+
+def test_freelancer_report_for_new_freelancer_has_zero_summary(conn):
+    freelancer_id = make_freelancer(conn, "New Person")
+    report = sp.sp_freelancer_report(conn, freelancer_id)
+    assert report["freelancer"]["full_name"] == "New Person"
+    assert report["summary"]["proposals_sent"] == 0
+    assert report["summary"]["total_earned"] == 0
+    assert (report["skills"], report["services"], report["assignments"], report["reviews"]) == ([], [], [], [])
+
+
+def test_freelancer_report_unknown_freelancer_is_not_found(conn):
+    with pytest.raises(db.NotFoundError):
+        sp.sp_freelancer_report(conn, 9999)
+
+
+def test_freelancer_report_lists_assignments_and_reviews(conn):
+    _, freelancer_id, project_id, _, assignment_id = _assigned(conn)
+    make_payment(conn, assignment_id, 1000.0)
+    set_project_status(conn, project_id, "Completed")
+    db.execute(conn, "INSERT INTO Review (project_id, direction, rating, comment) VALUES (?, 'ClientToFreelancer', 5, 'Top')", (project_id,))
+    conn.commit()
+    report = sp.sp_freelancer_report(conn, freelancer_id)
+    assert report["summary"]["projects_completed"] == 1
+    assert len(report["assignments"]) == 1 and report["assignments"][0]["project_id"] == project_id
+    assert len(report["reviews"]) == 1 and report["reviews"][0]["rating"] == 5

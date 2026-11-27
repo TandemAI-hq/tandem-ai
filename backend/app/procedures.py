@@ -325,3 +325,77 @@ def sp_revenue_report(conn, date_from: str, date_to: str) -> dict:
             for m in months
         ],
     }
+
+
+def sp_freelancer_report(conn, freelancer_id: int) -> dict:
+    """Everything a manager needs to know about one freelancer.    """
+    freelancer = query_one(
+        conn,
+        """
+        SELECT f.*, ua.email, ua.is_active, ua.created_at
+          FROM Freelancer f
+          JOIN UserAccount ua ON ua.account_id = f.account_id
+         WHERE f.freelancer_id = ?
+        """,
+        (freelancer_id,),
+    )
+    if freelancer is None:
+        raise NotFoundError("Freelancer not found")
+
+    summary = query_one(conn, "SELECT * FROM vw_freelancer_project_summary WHERE freelancer_id = ?", (freelancer_id,))
+    skills = query(
+        conn,
+        """
+        SELECT s.skill_id, s.skill_name, sc.category_name, fs.proficiency
+          FROM FreelancerSkill fs
+          JOIN AISkill s        ON s.skill_id = fs.skill_id
+          JOIN SkillCategory sc ON sc.category_id = s.category_id
+         WHERE fs.freelancer_id = ?
+         ORDER BY sc.category_name, s.skill_name
+        """,
+        (freelancer_id,),
+    )
+    services = query(
+        conn,
+        """
+        SELECT s.service_id, s.service_name, fs.price
+          FROM FreelancerService fs
+          JOIN AIService s ON s.service_id = fs.service_id
+         WHERE fs.freelancer_id = ?
+         ORDER BY s.service_name
+        """,
+        (freelancer_id,),
+    )
+    assignments = query(
+        conn,
+        """
+        SELECT v.project_id, v.title, v.project_status, v.client_name,
+               v.agreed_amount, v.amount_paid, v.outstanding_amount, v.payment_status
+          FROM vw_project_payment_summary v
+         WHERE v.freelancer_id = ?
+         ORDER BY v.project_id DESC
+        """,
+        (freelancer_id,),
+    )
+    reviews = query(
+        conn,
+        """
+        SELECT r.review_id, r.project_id, pr.title, r.rating, r.comment, r.created_at
+          FROM Review r
+          JOIN Project pr   ON pr.project_id = r.project_id
+          JOIN Assignment a ON a.project_id = r.project_id
+          JOIN Proposal p   ON p.proposal_id = a.proposal_id
+         WHERE p.freelancer_id = ?
+           AND r.direction = 'ClientToFreelancer'
+         ORDER BY r.created_at DESC
+        """,
+        (freelancer_id,),
+    )
+    return {
+        "freelancer": freelancer,
+        "summary": summary,
+        "skills": skills,
+        "services": services,
+        "assignments": assignments,
+        "reviews": reviews,
+    }
