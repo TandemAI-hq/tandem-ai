@@ -15,6 +15,30 @@ def test_all_sixteen_tables_exist(conn):
     assert sorted(r["name"] for r in rows) == sorted(TABLES)
 
 
+def test_seeded_tables_have_ten_rows(seeded_conn):
+    for table in TABLES:
+        count = db.query_one(seeded_conn, f"SELECT COUNT(*) AS n FROM {table}")["n"]
+        if table == "SkillCategory":
+            assert count == 6
+        elif table == "Staff":
+            assert count == 2
+        else:
+            assert count >= 10, f"{table} has only {count} rows"
+
+
+def test_seed_covers_every_status(seeded_conn):
+    def values(table, column):
+        return {r[column] for r in db.query(seeded_conn, f"SELECT DISTINCT {column} FROM {table}")}
+
+    assert values("Project", "status") == {"Open", "In Progress", "Completed", "Cancelled"}
+    assert values("Proposal", "status") == {"Pending", "Accepted", "Rejected", "Withdrawn"}
+    assert values("Assignment", "payment_status") == {"Unpaid", "Partially Paid", "Paid"}
+    assert values("Payment", "status") == {"Completed", "Pending", "Failed"}
+    assert values("Dispute", "status") == {"Open", "Under Review", "Resolved", "Rejected"}
+    assert values("Review", "direction") == {"ClientToFreelancer", "FreelancerToClient"}
+    assert values("UserAccount", "role") == {"freelancer", "client", "admin", "manager"}
+
+
 def test_duplicate_proposal_rejected(conn):
     client_id = make_client(conn)
     freelancer_id = make_freelancer(conn)

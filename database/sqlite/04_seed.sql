@@ -307,3 +307,18 @@ INSERT INTO Review (review_id, project_id, direction, rating, comment, created_a
 ( 9,  3, 'ClientToFreelancer', 5, 'The reason codes made the model easy to explain to our risk committee.',     '2026-10-30 15:10:00'),
 (10,  3, 'FreelancerToClient', 4, 'Professional team. One card payment failed but was sorted out quickly.',     '2026-10-31 09:00:00'),
 (11,  4, 'ClientToFreelancer', 5, 'Click-through on recommendations is up noticeably since launch.',            '2026-11-07 11:40:00');
+
+-- ---------------------------------------------------------------------
+-- Disputes.
+-- ---------------------------------------------------------------------
+INSERT INTO Dispute (dispute_id, project_id, raised_by_account_id, subject, description, status, resolution_note, resolved_by_staff_id, created_at, resolved_at) VALUES
+( 1, 14, 15, 'Missed milestones',                    'Two agreed milestones passed with no working demo.',                               'Resolved',     'Both sides agreed to stop. Project cancelled by an administrator; the first instalment stands.', 1, '2026-10-08 10:00:00', '2026-10-15 15:00:00'),
+( 2, 14,  6, 'Scope changed after agreement',        'Three extra camera sites were added without a change to the budget.',              'Rejected',     'The extra sites were listed in the original project description.',                             1, '2026-10-09 11:30:00', '2026-10-15 15:10:00'),
+( 3,  4,  8, 'Final instalment outstanding',         'The project is complete but the last 600.00 has not been paid.',                   'Open',         NULL,                                                                                         NULL, '2026-11-09 09:20:00', NULL),
+( 4,  5, 16, 'Chatbot answers off-topic',            'The bot sometimes answers questions about other institutions.',                    'Under Review', NULL,                                                                                         NULL, '2026-11-01 14:00:00', NULL),
+( 5,  3, 13, 'Failed card payment shown on account', 'A failed payment of 1000.00 appears in our history; please confirm it was not charged.', 'Resolved', 'Confirmed the failed payment was not charged and does not count towards the total.',      1, '2026-10-21 10:15:00', '2026-10-22 09:00:00'),
+( 6,  7,  7, 'Access to documents delayed',          'Destination guides were shared three weeks later than agreed.',                    'Open',         NULL,                                                                                         NULL, '2026-11-06 12:40:00', NULL),
+( 7,  1, 11, 'Model documentation incomplete',       'The handover did not include retraining instructions.',                            'Resolved',     'Freelancer supplied the retraining guide; client confirmed.',                                  1, '2026-09-29 10:00:00', '2026-10-03 16:30:00'),
+( 8,  6,  9, 'No payment after first delivery',      'First forecasts were delivered in October and no payment has completed yet.',      'Under Review', NULL,                                                                                         NULL, '2026-11-11 08:45:00', NULL),
+( 9,  2, 12, 'Forecast accuracy below target',       'One market missed the agreed accuracy target in the first version.',               'Rejected',     'The revised forecast met the target before completion.',                                       1, '2026-09-05 13:20:00', '2026-09-09 10:00:00'),
+(10, 15,  3, 'Late review of deliverables',          'Deliverables waited two weeks for client feedback.',                               'Resolved',     'Client acknowledged the delay; deadline was extended by mutual agreement.',                    1, '2026-09-20 09:10:00', '2026-09-24 14:00:00');
