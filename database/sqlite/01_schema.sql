@@ -202,3 +202,9 @@ CREATE TABLE Dispute (
     CONSTRAINT FK_Dispute_staff FOREIGN KEY (resolved_by_staff_id) REFERENCES Staff (staff_id),
     CONSTRAINT CK_Dispute_status CHECK (status IN ('Open', 'Under Review', 'Resolved', 'Rejected'))
 );
+
+CREATE INDEX IX_Project_client ON Project (client_id);
+CREATE INDEX IX_Project_status ON Project (status);
+CREATE INDEX IX_Proposal_freelancer ON Proposal (freelancer_id);
+CREATE INDEX IX_Payment_assignment ON Payment (assignment_id);
+CREATE INDEX IX_AISkill_category ON AISkill (category_id);
