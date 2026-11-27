@@ -42,7 +42,8 @@ async function request<T>(method: string, path: string, body?: unknown, params?:
 
 	if (!response.ok) {
 		const message = data?.detail ?? `The request failed (${response.status}).`;
-		if (response.status === 401) onUnauthorized();
+		const isAuthCall = path.startsWith('/auth/');
+		if (response.status === 401 && !isAuthCall) onUnauthorized();
 		throw new ApiError(response.status, message);
 	}
 	return data as T;
