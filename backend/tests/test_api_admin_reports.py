@@ -42,3 +42,17 @@ def test_admin_routes_block_other_roles(client):
         assert client.put("/api/admin/accounts/12/active", json={"is_active": False}).status_code == 403
         assert client.get("/api/admin/proposals").status_code == 403
     assert fetch_one(client, "SELECT is_active FROM UserAccount WHERE account_id = 12")["is_active"] == 1
+
+
+def test_admin_monitors_projects_and_proposals(client):
+    login(client, "admin@aifreelance.test")
+    projects = client.get("/api/admin/projects").json()
+    assert len(projects) == 15
+    assert {"title", "status", "client_name", "freelancer_name", "payment_status"} <= set(projects[0])
+    unassigned = next(p for p in projects if p["project_id"] == 9)
+    assert unassigned["freelancer_name"] is None
+
+    proposals = client.get("/api/admin/proposals").json()
+    assert len(proposals) == 36
+    assert {"title", "freelancer_name", "client_name", "bid_amount", "status"} <= set(proposals[0])
+    assert len(client.get("/api/admin/proposals", params={"status": "Pending"}).json()) == 7

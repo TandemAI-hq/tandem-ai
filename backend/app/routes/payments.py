@@ -92,4 +92,10 @@ async def my_payments(request: UserRequest, conn: Conn) -> list[dict]:
     return rows
 
 
-handlers = [my_assignments, record_payment, my_payments]
+@get("/admin/payments", guards=[require_roles("admin", "manager")])
+async def all_payments(conn: Conn) -> list[dict]:
+    """Every payment on the platform (view only)."""
+    return db.query(conn, PAYMENT_SELECT + " ORDER BY pay.payment_date DESC")
+
+
+handlers = [my_assignments, record_payment, my_payments, all_payments]
