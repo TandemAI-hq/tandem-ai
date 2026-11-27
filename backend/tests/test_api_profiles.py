@@ -114,3 +114,20 @@ def test_freelancer_updates_own_profile_skills_and_services(client):
 def test_client_cannot_use_freelancer_profile_routes(client):
     login(client, "client1@aifreelance.test")
     assert client.put("/api/freelancers/me/skills", json=[]).status_code == 403
+
+
+# --- dashboard ---------------------------------------------------------------
+
+def test_dashboard_for_each_role(client):
+    for email in ("freelancer1@aifreelance.test", "client1@aifreelance.test",
+                  "admin@aifreelance.test", "manager@aifreelance.test"):
+        login(client, email)
+        body = client.get("/api/dashboard").json()
+        assert len(body["stats"]) >= 4
+        assert all({"label", "value", "kind"} <= set(s) for s in body["stats"])
+        assert isinstance(body["recent_projects"], list)
+
+    login(client, "client1@aifreelance.test")
+    stats = {s["label"]: s["value"] for s in client.get("/api/dashboard").json()["stats"]}
+    assert stats["Projects posted"] == 2
+    assert stats["Total spent"] == 4800.0
