@@ -88,6 +88,69 @@ def test_only_freelancers_submit_proposals(client):
     assert response.status_code == 403
 
 
+def test_other_client_cannot_see_proposals(client):
+    login(client, "client2@aifreelance.test")
+    assert client.get("/api/projects/9/proposals").status_code == 403
+    login(client, "freelancer2@aifreelance.test")
+    assert client.get("/api/projects/9/proposals").status_code == 403
+    login(client, "admin@aifreelance.test")
+    assert len(client.get("/api/projects/9/proposals").json()) == 3
+
+
+def test_other_client_cannot_accept_proposal(client):
+    login(client, "client2@aifreelance.test")
+    assert client.post("/api/proposals/21/accept").status_code == 403
+    assert fetch_one(client, "SELECT status FROM Proposal WHERE proposal_id = 21")["status"] == "Pending"
+    assert fetch_one(client, "SELECT status FROM Project WHERE project_id = 9")["status"] == "Open"
+
+
+def test_other_freelancer_cannot_withdraw_proposal(client):
+    login(client, "freelancer10@aifreelance.test")
+    assert client.post("/api/proposals/21/withdraw").status_code == 403       # proposal 21 belongs to freelancer 2
+    assert fetch_one(client, "SELECT status FROM Proposal WHERE proposal_id = 21")["status"] == "Pending"
+
+    login(client, "freelancer2@aifreelance.test")
+    withdrawn = client.post("/api/proposals/21/withdraw")
+    assert withdrawn.status_code == 200 and withdrawn.json()["status"] == "Withdrawn"
+
+
+def test_my_proposals(client):
+    login(client, "freelancer7@aifreelance.test")
+    mine = client.get("/api/proposals/mine").json()
+    assert {p["project_id"] for p in mine} == {5, 7, 9, 10, 12}
+    assert {"title", "project_status", "client_name", "bid_amount", "status"} <= set(mine[0])
+
+
+# --- completing, cancelling, matching ---------------------------------------
+
+def test_owner_completes_and_cancels(client):
+    login(client, "client6@aifreelance.test")
+    done = client.post("/api/projects/5/complete")
+    assert done.status_code == 200 and done.json()["status"] == "Completed"
+    assert client.post("/api/projects/5/cancel").status_code == 400
+
+    login(client, "client4@aifreelance.test")
+    cancelled = client.post("/api/projects/10/cancel")
+    assert cancelled.status_code == 200 and cancelled.json()["status"] == "Cancelled"
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM Proposal WHERE project_id = 10 AND status = 'Pending'")["n"] == 0
+
+
+def test_other_client_cannot_complete_or_cancel(client):
+    login(client, "client2@aifreelance.test")
+    assert client.post("/api/projects/5/complete").status_code == 403
+    assert client.post("/api/projects/10/cancel").status_code == 403
+    login(client, "freelancer2@aifreelance.test")
+    assert client.post("/api/projects/5/complete").status_code == 403
+    assert fetch_one(client, "SELECT status FROM Project WHERE project_id = 5")["status"] == "In Progress"
+
+
+def test_admin_can_cancel_in_progress_project(client):
+    login(client, "client8@aifreelance.test")
+    assert client.post("/api/projects/6/cancel").status_code == 400     # the client may not, once in progress
+    login(client, "admin@aifreelance.test")
+    assert client.post("/api/projects/6/cancel").json()["status"] == "Cancelled"
+
+
 def test_matches_for_owner_only(client):
     login(client, "client1@aifreelance.test")
     matches = client.get("/api/projects/9/matches").json()
