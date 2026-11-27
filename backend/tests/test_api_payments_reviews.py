@@ -70,6 +70,17 @@ def test_my_payments_and_assignments(client):
     assert {a["project_id"] for a in client.get("/api/assignments/mine").json()} == {4, 14}
 
 
+def test_admin_payment_list_is_for_staff_only(client):
+    login(client, "admin@aifreelance.test")
+    rows = client.get("/api/admin/payments").json()
+    assert len(rows) == 20
+    assert {"client_name", "freelancer_name", "title", "amount", "status"} <= set(rows[0])
+    login(client, "manager@aifreelance.test")
+    assert client.get("/api/admin/payments").status_code == 200
+    login(client, "client1@aifreelance.test")
+    assert client.get("/api/admin/payments").status_code == 403
+
+
 # --- reviews -----------------------------------------------------------------
 
 def test_both_sides_review_after_completion(client):
