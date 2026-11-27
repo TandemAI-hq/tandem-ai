@@ -86,3 +86,13 @@ SELECT
       WHERE fs.service_id = s.service_id) AS freelancer_count
 FROM AIService s
 JOIN SkillCategory sc ON sc.category_id = s.category_id;
+
+CREATE VIEW vw_monthly_revenue AS
+SELECT
+    strftime('%Y-%m', payment_date) AS revenue_month,
+    COUNT(*) AS payment_count,
+    ROUND(SUM(amount), 2) AS total_payments,
+    ROUND(SUM(amount) * 0.10, 2) AS platform_revenue
+FROM Payment
+WHERE status = 'Completed'
+GROUP BY strftime('%Y-%m', payment_date);
