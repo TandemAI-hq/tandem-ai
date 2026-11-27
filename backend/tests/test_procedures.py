@@ -267,3 +267,22 @@ def test_cancel_completed_project_rejected_even_for_admin(conn):
     set_project_status(conn, project_id, "Completed")
     with pytest.raises(db.DbRuleError):
         sp.sp_cancel_project(conn, project_id, "admin", None)
+
+
+def test_revenue_report_totals_completed_payments_in_range(conn):
+    *_, assignment_id = _assigned(conn)
+    make_payment(conn, assignment_id, 400.0)            # dated 2026-03-01
+    make_payment(conn, assignment_id, 100.0, "Failed")  # must not count
+
+    report = sp.sp_revenue_report(conn, "2026-01-01", "2026-12-31")
+    assert (report["payment_count"], report["total_payments"], report["platform_revenue"]) == (1, 400.0, 40.0)
+    assert report["by_month"] == [{"month": "2026-03", "total_payments": 400.0, "platform_revenue": 40.0}]
+
+    # The end date is inclusive even though payments carry a time of day.
+    assert sp.sp_revenue_report(conn, "2026-03-01", "2026-03-01")["payment_count"] == 1
+
+
+def test_revenue_report_empty_range(conn):
+    report = sp.sp_revenue_report(conn, "2020-01-01", "2020-12-31")
+    assert (report["payment_count"], report["total_payments"], report["platform_revenue"]) == (0, 0.0, 0.0)
+    assert report["by_month"] == []

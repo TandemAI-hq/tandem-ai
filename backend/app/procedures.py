@@ -279,3 +279,49 @@ def sp_find_freelancers_by_skills(conn, project_id: int) -> list[dict]:
         row["avg_rating"] = fn_freelancer_avg_rating(conn, row["freelancer_id"])
     rows.sort(key=lambda r: -r["matched_skills"])
     return rows
+
+
+def sp_revenue_report(conn, date_from: str, date_to: str) -> dict:
+    """Completed payments and platform revenue between two dates (both included).    """
+    range_params = (date_from + " 00:00:00", date_to + " 23:59:59")
+    rate = config.PLATFORM_FEE_RATE
+
+    totals = query_one(
+        conn,
+        """
+        SELECT COUNT(*) AS payment_count, COALESCE(SUM(amount), 0) AS total_payments
+          FROM Payment
+         WHERE status = 'Completed'
+           AND payment_date >= ? AND payment_date <= ?
+        """,
+        range_params,
+    )
+    month = month_of("payment_date")
+    months = query(
+        conn,
+        f"""
+        SELECT {month} AS month, SUM(amount) AS total_payments
+          FROM Payment
+         WHERE status = 'Completed'
+           AND payment_date >= ? AND payment_date <= ?
+         GROUP BY {month}
+         ORDER BY {month}
+        """,
+        range_params,
+    )
+    total = round(float(totals["total_payments"]), 2)
+    return {
+        "date_from": date_from,
+        "date_to": date_to,
+        "payment_count": totals["payment_count"],
+        "total_payments": total,
+        "platform_revenue": round(total * rate, 2),
+        "by_month": [
+            {
+                "month": m["month"],
+                "total_payments": round(float(m["total_payments"]), 2),
+                "platform_revenue": round(float(m["total_payments"]) * rate, 2),
+            }
+            for m in months
+        ],
+    }
