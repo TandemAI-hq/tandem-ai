@@ -12,6 +12,12 @@ export interface CurrentUser {
 	display_name: string;
 }
 
+export interface Stat {
+	label: string;
+	value: number;
+	kind: 'number' | 'money' | 'rating';
+}
+
 export interface Category {
 	category_id: number;
 	category_name: string;

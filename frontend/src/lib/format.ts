@@ -28,6 +28,12 @@ export function date(value: string | null | undefined): string {
 	return dateFormat.format(parsed);
 }
 
+export function statValue(value: number, kind: 'number' | 'money' | 'rating'): string {
+	if (kind === 'money') return money(value);
+	if (kind === 'rating') return value ? value.toFixed(1) + ' / 5' : '-';
+	return number(value);
+}
+
 export type Tone = 'info' | 'progress' | 'success' | 'danger' | 'neutral';
 
 const tones: Record<string, Tone> = {
