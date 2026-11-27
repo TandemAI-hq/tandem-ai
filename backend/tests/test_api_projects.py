@@ -47,6 +47,26 @@ def test_full_flow_post_propose_accept(client):
     assert statuses == {"Nimal Perera": "Rejected", "Sara Lindqvist": "Accepted"}
 
 
+def test_project_detail_shape(client):
+    login(client, "freelancer2@aifreelance.test")
+    body = client.get("/api/projects/9").json()
+    assert body["title"] == "Clinical notes entity extraction"
+    assert body["client"]["client_name"] == "MediScan Lanka"
+    assert {s["skill_name"] for s in body["skills"]} == {"Named Entity Recognition", "Text Classification"}
+    assert body["service_name"] == "Document Text Mining"
+    assert body["proposal_count"] == 3
+    assert body["assignment"] is None
+    assert body["my_proposal"]["bid_amount"] == 3100       # freelancer 2's own proposal
+    assert body["viewer"] == {"is_owner": False, "is_assigned_freelancer": False}
+
+    login(client, "client1@aifreelance.test")
+    assert client.get("/api/projects/9").json()["viewer"]["is_owner"] is True
+    assert client.get("/api/projects/9").json()["my_proposal"] is None
+
+    login(client, "freelancer6@aifreelance.test")
+    assert client.get("/api/projects/1").json()["viewer"]["is_assigned_freelancer"] is True
+
+
 def test_unknown_project_is_404(client):
     login(client, "client1@aifreelance.test")
     assert client.get("/api/projects/9999").status_code == 404
@@ -55,6 +75,35 @@ def test_unknown_project_is_404(client):
     assert client.post("/api/proposals/9999/accept").status_code == 404
     login(client, "freelancer1@aifreelance.test")
     assert _propose(client, 9999, "freelancer1@aifreelance.test").status_code == 404
+
+
+# --- listing -----------------------------------------------------------------
+
+def test_project_list_filters_and_paging(client):
+    login(client, "freelancer1@aifreelance.test")
+    everything = client.get("/api/projects").json()
+    assert everything["total"] == 15 and len(everything["items"]) == 15
+    assert {"project_id", "title", "budget", "status", "client_name", "service_name", "skills", "proposal_count"} <= set(everything["items"][0])
+
+    open_only = client.get("/api/projects", params={"status": "Open"}).json()
+    assert open_only["total"] == 3 and {p["status"] for p in open_only["items"]} == {"Open"}
+
+    assert client.get("/api/projects", params={"category_id": 4}).json()["total"] == 3      # computer vision services
+    assert client.get("/api/projects", params={"skill_id": 13}).json()["total"] == 4        # needs prompt engineering
+    chatbots = client.get("/api/projects", params={"q": "ChatBot"}).json()
+    assert [p["title"] for p in chatbots["items"]] == ["Student support chatbot", "Restaurant booking chatbot"]
+
+    page = client.get("/api/projects", params={"limit": 5, "offset": 10}).json()
+    assert page["total"] == 15 and len(page["items"]) == 5
+
+    newest_first = [p["project_id"] for p in client.get("/api/projects", params={"limit": 3}).json()["items"]]
+    assert newest_first == [11, 10, 9]
+
+
+def test_project_list_mine_for_client(client):
+    login(client, "client3@aifreelance.test")
+    mine = client.get("/api/projects", params={"mine": 1}).json()
+    assert mine["total"] == 2 and {p["project_id"] for p in mine["items"]} == {3, 8}
 
 
 def test_project_list_needs_login(client):
@@ -86,6 +135,14 @@ def test_only_freelancers_submit_proposals(client):
     login(client, "client2@aifreelance.test")
     response = client.post("/api/projects/9/proposals", json={"bid_amount": 1, "estimated_days": 1, "cover_letter": ""})
     assert response.status_code == 403
+
+
+def test_duplicate_and_closed_project_proposals_are_400(client):
+    duplicate = _propose(client, 9, "freelancer2@aifreelance.test")       # already proposed in the sample data
+    assert duplicate.status_code == 400 and "already submitted" in duplicate.json()["detail"]
+    closed = _propose(client, 5, "freelancer1@aifreelance.test")          # project 5 is In Progress
+    assert closed.status_code == 400 and "open projects" in closed.json()["detail"]
+    assert _propose(client, 10, "freelancer1@aifreelance.test", bid=0).status_code == 400
 
 
 def test_other_client_cannot_see_proposals(client):
@@ -162,3 +219,26 @@ def test_matches_for_owner_only(client):
 
     login(client, "client2@aifreelance.test")
     assert client.get("/api/projects/9/matches").status_code == 403
+
+
+# --- who may see a project's payment figures --------------------------------
+
+MONEY_FIELDS = {"agreed_amount", "platform_fee", "amount_paid", "outstanding_amount", "payment_status"}
+
+
+def test_payment_figures_are_hidden_from_people_outside_the_project(client):
+    # Project 2 belongs to client 2 and is assigned to freelancer 9.
+    for email in ("freelancer1@aifreelance.test", "client1@aifreelance.test"):
+        login(client, email)
+        assignment = client.get("/api/projects/2").json()["assignment"]
+        assert assignment["freelancer_name"] == "Tharindu Silva"      # who is assigned stays visible
+        assert not MONEY_FIELDS & set(assignment), email
+
+
+def test_payment_figures_are_shown_to_the_parties_and_staff(client):
+    for email in ("client2@aifreelance.test", "freelancer9@aifreelance.test",
+                  "admin@aifreelance.test", "manager@aifreelance.test"):
+        login(client, email)
+        assignment = client.get("/api/projects/2").json()["assignment"]
+        assert MONEY_FIELDS <= set(assignment), email
+        assert assignment["agreed_amount"] == 2300
