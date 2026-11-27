@@ -68,3 +68,21 @@ JOIN Project pr ON pr.project_id = a.project_id
 JOIN Client c ON c.client_id = pr.client_id
 JOIN Proposal p ON p.proposal_id = a.proposal_id
 JOIN Freelancer f ON f.freelancer_id = p.freelancer_id;
+
+CREATE VIEW vw_service_report AS
+SELECT
+    s.service_id,
+    s.service_name,
+    sc.category_name,
+    s.base_price,
+    (SELECT COUNT(*) FROM Project p WHERE p.service_id = s.service_id) AS project_count,
+    (SELECT COUNT(*) FROM Project p
+      WHERE p.service_id = s.service_id AND p.status = 'Completed') AS completed_count,
+    (SELECT ROUND(COALESCE(SUM(p.budget), 0), 2)
+       FROM Project p WHERE p.service_id = s.service_id) AS total_budget,
+    (SELECT ROUND(COALESCE(AVG(p.budget), 0), 2)
+       FROM Project p WHERE p.service_id = s.service_id) AS average_budget,
+    (SELECT COUNT(*) FROM FreelancerService fs
+      WHERE fs.service_id = s.service_id) AS freelancer_count
+FROM AIService s
+JOIN SkillCategory sc ON sc.category_id = s.category_id;
