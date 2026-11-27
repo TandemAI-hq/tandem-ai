@@ -269,6 +269,25 @@ def test_cancel_completed_project_rejected_even_for_admin(conn):
         sp.sp_cancel_project(conn, project_id, "admin", None)
 
 
+# --- matching and reports ----------------------------------------------------
+
+def test_find_freelancers_ranks_by_matched_skills_then_rating(conn):
+    client_id = make_client(conn)
+    both = make_freelancer(conn, "Both Skills", skill_ids=[1, 2])
+    one = make_freelancer(conn, "One Skill", skill_ids=[1])
+    make_freelancer(conn, "No Match", skill_ids=[3])
+    make_freelancer(conn, "Inactive", skill_ids=[1, 2], is_active=0)
+    project_id = make_project(conn, client_id, skill_ids=[1, 2])
+
+    matches = sp.sp_find_freelancers_by_skills(conn, project_id)
+
+    assert [m["freelancer_id"] for m in matches] == [both, one]
+    assert (matches[0]["matched_skills"], matches[0]["required_skills"]) == (2, 2)
+    assert matches[1]["matched_skills"] == 1
+    assert matches[0]["avg_rating"] == 0.0
+    assert set(matches[0]) >= {"full_name", "headline", "hourly_rate"}
+
+
 def test_revenue_report_totals_completed_payments_in_range(conn):
     *_, assignment_id = _assigned(conn)
     make_payment(conn, assignment_id, 400.0)            # dated 2026-03-01

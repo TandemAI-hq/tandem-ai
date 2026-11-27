@@ -267,9 +267,11 @@ def sp_find_freelancers_by_skills(conn, project_id: int) -> list[dict]:
         SELECT f.freelancer_id, f.full_name, f.headline, f.hourly_rate,
                COUNT(*) AS matched_skills
           FROM Freelancer f
+          JOIN UserAccount ua     ON ua.account_id = f.account_id
           JOIN FreelancerSkill fs ON fs.freelancer_id = f.freelancer_id
           JOIN ProjectSkill ps    ON ps.skill_id = fs.skill_id
          WHERE ps.project_id = ?
+           AND ua.is_active = 1
          GROUP BY f.freelancer_id, f.full_name, f.headline, f.hourly_rate
         """,
         (project_id,),
@@ -277,7 +279,7 @@ def sp_find_freelancers_by_skills(conn, project_id: int) -> list[dict]:
     for row in rows:
         row["required_skills"] = required
         row["avg_rating"] = fn_freelancer_avg_rating(conn, row["freelancer_id"])
-    rows.sort(key=lambda r: -r["matched_skills"])
+    rows.sort(key=lambda r: (-r["matched_skills"], -r["avg_rating"], r["full_name"]))
     return rows
 
 

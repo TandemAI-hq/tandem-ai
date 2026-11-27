@@ -86,3 +86,16 @@ def test_only_freelancers_submit_proposals(client):
     login(client, "client2@aifreelance.test")
     response = client.post("/api/projects/9/proposals", json={"bid_amount": 1, "estimated_days": 1, "cover_letter": ""})
     assert response.status_code == 403
+
+
+def test_matches_for_owner_only(client):
+    login(client, "client1@aifreelance.test")
+    matches = client.get("/api/projects/9/matches").json()
+    # Project 9 needs skills 7 and 8: freelancer 2 has both and so does freelancer 10.
+    assert [(m["freelancer_id"], m["matched_skills"]) for m in matches] == [(2, 2), (10, 2), (7, 1)]
+    assert [m["has_proposed"] for m in matches] == [True, True, True]
+    assert matches[0]["required_skills"] == 2
+    assert all(m["matched_skills"] >= 1 for m in matches)
+
+    login(client, "client2@aifreelance.test")
+    assert client.get("/api/projects/9/matches").status_code == 403
