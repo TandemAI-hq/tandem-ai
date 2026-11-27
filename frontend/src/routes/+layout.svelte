@@ -69,6 +69,7 @@
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
 			{ href: '/admin/accounts', label: 'Accounts', icon: 'manage_accounts' },
 			{ href: '/admin/catalogue', label: 'Skills and services', icon: 'category' },
+			{ href: '/admin/payments', label: 'Payments', icon: 'payments' },
 		],
 		manager: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
