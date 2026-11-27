@@ -76,6 +76,8 @@
 		],
 		manager: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+			{ href: '/reports/clients', label: 'Clients', icon: 'business' },
+			{ href: '/reports/services', label: 'Services', icon: 'design_services' },
 		]
 	};
 
