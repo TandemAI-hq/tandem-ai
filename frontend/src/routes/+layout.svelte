@@ -82,6 +82,7 @@
 			{ href: '/reports/clients', label: 'Clients', icon: 'business' },
 			{ href: '/reports/services', label: 'Services', icon: 'design_services' },
 			{ href: '/reports/payments', label: 'Payments', icon: 'receipt_long' },
+			{ href: '/projects', label: 'All projects', icon: 'folder' }
 		]
 	};
 
