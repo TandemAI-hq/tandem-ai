@@ -107,3 +107,22 @@ async def draft_project(idea: str, skill_names: list[str]) -> dict:
     known = set(skill_names)
     draft["suggested_skills"] = [name for name in draft.get("suggested_skills", []) if name in known]
     return draft
+
+
+# explain why a freelancer suits a project
+
+EXPLAIN_SYSTEM = (
+    "You help clients on a freelancing marketplace for AI work compare freelancers. "
+    "You are given a project and one freelancer's profile. Explain to the client, in three or "
+    "four plain sentences, how well this freelancer fits the project: which required skills they "
+    "have, which they lack, and anything in their track record that matters. Be balanced and "
+    "specific, use only the facts given, and do not tell the client whom to hire."
+)
+
+
+async def explain_match(project: dict, freelancer: dict) -> str:
+    prompt = (
+        "<project>\n" + json.dumps(project, indent=2, default=str) + "\n</project>\n\n"
+        "<freelancer>\n" + json.dumps(freelancer, indent=2, default=str) + "\n</freelancer>"
+    )
+    return await _ask(EXPLAIN_SYSTEM, prompt)

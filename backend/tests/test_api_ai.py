@@ -38,6 +38,13 @@ def test_freelancer_cannot_draft_projects(client):
     assert client.post("/api/ai/explain-match", json={"project_id": 9, "freelancer_id": 2}).status_code == 403
 
 
+def test_explain_match_checks_ownership_before_calling_the_ai(client, monkeypatch):
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "placeholder-key")
+    login(client, "client2@aifreelance.test")           # project 9 belongs to client 1
+    assert client.post("/api/ai/explain-match", json={"project_id": 9, "freelancer_id": 2}).status_code == 403
+    assert client.post("/api/ai/explain-match", json={"project_id": 9999, "freelancer_id": 2}).status_code == 404
+
+
 def test_blank_idea_is_rejected_before_calling_the_ai(client, monkeypatch):
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "placeholder-key")
     login(client, "client1@aifreelance.test")
