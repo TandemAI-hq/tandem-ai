@@ -27,6 +27,9 @@
 	let proposals = $state<Proposal[]>([]);
 	let matches = $state<Match[]>([]);
 	let error = $state('');
+	let aiEnabled = $state(false);
+	let explanations = $state<Record<number, string>>({});
+	let explaining = $state<number | null>(null);
 
 	// Which dialog is open, if any.
 	let dialog = $state<'payment' | 'review' | 'dispute' | null>(null);
@@ -85,7 +88,12 @@
 		project = null;
 		proposals = [];
 		matches = [];
+		explanations = {};
 		load();
+	});
+
+	$effect(() => {
+		api.get<{ enabled: boolean }>('/ai/status').then((status) => (aiEnabled = status.enabled)).catch(() => {});
 	});
 
 	/** Run an action, show the result, then refresh the page's data. */
@@ -111,6 +119,20 @@
 		load();
 	}
 
+	async function explain(match: Match) {
+		explaining = match.freelancer_id;
+		try {
+			const result = await api.post<{ explanation: string }>('/ai/explain-match', {
+				project_id: projectId,
+				freelancer_id: match.freelancer_id
+			});
+			explanations[match.freelancer_id] = result.explanation;
+		} catch (caught) {
+			toast.error(errorMessage(caught));
+		} finally {
+			explaining = null;
+		}
+	}
 
 	const reviewHeading: Record<string, string> = {
 		ClientToFreelancer: 'The client reviewed the freelancer',
@@ -255,6 +277,13 @@
 											<td>
 												<a href="/freelancers/{match.freelancer_id}">{match.full_name}</a>
 												<span class="cell-sub">{match.headline}</span>
+												{#if explanations[match.freelancer_id]}
+													<p class="explanation">{explanations[match.freelancer_id]}</p>
+												{:else if aiEnabled}
+													<Button variant="quiet" small loading={explaining === match.freelancer_id} onclick={() => explain(match)}>
+														Explain this match
+													</Button>
+												{/if}
 											</td>
 											<td>{match.matched_skills} of {match.required_skills}</td>
 											<td>{#if match.avg_rating}<RatingStars value={match.avg_rating} showNumber />{:else}<span class="muted">None yet</span>{/if}</td>
