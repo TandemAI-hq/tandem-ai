@@ -5,9 +5,9 @@
 
 	let { agreed, paid }: { agreed: number; paid: number } = $props();
 
-	let share = $derived(agreed > 0 ? paid / agreed : 0);
+	let share = $derived(agreed > 0 ? Math.min(1, paid / agreed) : 0);
 	let percent = $derived(Math.round(share * 100));
-	let outstanding = $derived(agreed - paid);
+	let outstanding = $derived(Math.max(0, agreed - paid));
 </script>
 
 <div class="meter">
