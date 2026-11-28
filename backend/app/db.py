@@ -27,11 +27,21 @@ class NotFoundError(DbRuleError):
 
 def connect(path: str | None = None):
     """Open a database connection."""
+    if config.DB_ENGINE == "mssql":
+        return _connect_mssql()
+
     # check_same_thread=False: Each request gets its own connection
     conn = sqlite3.connect(path or config.DB_PATH, check_same_thread=False)
     # We need forteign keys, in sqlit we have to manually enable
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+def _connect_mssql():
+    """Run `uv sync --extra mssql` to get the mssql driver"""
+    import pyodbc
+
+    return pyodbc.connect(config.MSSQL_CONNECTION_STRING)
 
 
 # Running SQL
@@ -41,6 +51,8 @@ def query(conn, sql: str, params=()) -> list[dict]:
     cursor = conn.execute(sql, tuple(params))
     columns = [column[0] for column in cursor.description]
     rows = cursor.fetchall()
+    if config.DB_ENGINE == "mssql":
+        return [dict(zip(columns, (_clean_value(value) for value in row))) for row in rows]
     return [dict(zip(columns, row)) for row in rows]
 
 
@@ -54,6 +66,8 @@ def execute(conn, sql: str, params=()) -> int:
     """Run an INSERT, UPDATE or DELETE. Returns the id of the inserted row for an INSERT, otherwise 0"""
     is_insert = sql.lstrip().upper().startswith("INSERT")
     try:
+        if config.DB_ENGINE == "mssql":
+            return _execute_mssql(conn, sql, tuple(params), is_insert)
         cursor = conn.execute(sql, tuple(params))
     except Exception as error:  # the exception class depends on the engine
         translated = _translate_error(error)
@@ -62,6 +76,28 @@ def execute(conn, sql: str, params=()) -> int:
         raise translated from error
 
     return cursor.lastrowid if is_insert else 0
+
+
+def _execute_mssql(conn, sql: str, params: tuple, is_insert: bool) -> int:
+    """written for SQL Server"""
+    if not is_insert:
+        conn.execute(sql, params)
+        return 0
+    cursor = conn.execute(f"SET NOCOUNT ON; {sql}; SELECT CAST(SCOPE_IDENTITY() AS INT);", params)
+    row = cursor.fetchone()
+    return int(row[0]) if row and row[0] is not None else 0
+
+
+def _clean_value(value):
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(value, date):
+        return value.isoformat()
+    return value
 
 
 # Turning database errors into readable messages
@@ -118,11 +154,15 @@ def transaction(conn):
 def paginate(sql: str, limit: int, offset: int = 0) -> str:
     """Add row limiting to a SELECT that already have an ORDER BY."""
     limit, offset = int(limit), int(offset)
+    if config.DB_ENGINE == "mssql":
+        return f"{sql} OFFSET {offset} ROWS FETCH NEXT {limit} ROWS ONLY"
     return f"{sql} LIMIT {limit} OFFSET {offset}"
 
 
 def month_of(column: str) -> str:
     """SQL expression which gievs the month of a date"""
+    if config.DB_ENGINE == "mssql":
+        return f"FORMAT({column}, 'yyyy-MM')"
     return f"strftime('%Y-%m', {column})"
 
 
@@ -134,6 +174,9 @@ SEED_FILE = "04_seed.sql"
 
 def init_db(path: str | None = None, seed: bool = True) -> None:
     """Create a new SQLite database by running the .sql files in order.    """
+    if config.DB_ENGINE != "sqlite":
+        raise RuntimeError("init_db only builds the SQLite database. For SQL Server run database/mssql/*.sql")
+
     path = path or config.DB_PATH
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     if os.path.exists(path):

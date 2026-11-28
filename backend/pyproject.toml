@@ -7,6 +7,9 @@ dependencies = [
     "litestar[jwt,standard]>=2.25.0",
 ]
 
+[project.optional-dependencies]
+mssql = ["pyodbc"]
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",

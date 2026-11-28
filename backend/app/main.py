@@ -41,7 +41,7 @@ def handle_rule_error(_: Request, error: DbRuleError) -> Response[dict]:
 
 
 def create_database_if_missing() -> None:
-    if not os.path.exists(config.DB_PATH):
+    if config.DB_ENGINE == "sqlite" and not os.path.exists(config.DB_PATH):
         db.init_db()
 
 
