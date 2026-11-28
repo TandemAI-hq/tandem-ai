@@ -15,5 +15,8 @@ SQLITE_SCRIPTS_DIR = PROJECT_DIR / "database" / "sqlite"
 # Secret used to sign login tokens
 JWT_SECRET = os.environ.get("JWT_SECRET", "dev-only-secret-change-me-please-32chars")
 
+# Optional AI feats (diabled on no ANTHROPIC_API_KEYY)
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+
 # The platform's rate
 PLATFORM_FEE_RATE = 0.10
