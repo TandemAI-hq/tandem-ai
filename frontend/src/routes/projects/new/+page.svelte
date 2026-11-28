@@ -25,12 +25,36 @@
 	let error = $state('');
 	let busy = $state(false);
 
+	// Optional AI help with the wording.
+	let aiEnabled = $state(false);
+	let idea = $state('');
+	let drafting = $state(false);
+
 	let chosenService = $derived(services.find((service) => service.service_id === Number(serviceId)));
 	const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 	onMount(async () => {
 		[services, skills] = await Promise.all([api.get<Service[]>('/services'), api.get<Skill[]>('/skills')]);
+		aiEnabled = await api.get<{ enabled: boolean }>('/ai/status').then((status) => status.enabled).catch(() => false);
 	});
+
+	async function draft() {
+		drafting = true;
+		try {
+			const result = await api.post<{ title: string; description: string; suggested_skills: string[] }>(
+				'/ai/draft-project',
+				{ idea }
+			);
+			title = result.title;
+			description = result.description;
+			skillIds = skills.filter((skill) => result.suggested_skills.includes(skill.skill_name)).map((skill) => skill.skill_id);
+			toast.success('Draft added below. Check it and change anything that is not right.');
+		} catch (caught) {
+			toast.error(errorMessage(caught));
+		} finally {
+			drafting = false;
+		}
+	}
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -62,6 +86,14 @@
 <PageHeader title="Post a project" description="Describe the work clearly. Freelancers decide whether to bid from what you write here." />
 
 <div class="narrow stack-lg">
+	{#if aiEnabled}
+		<section class="panel stack">
+			<h2>Start from a rough idea</h2>
+			<Field label="Your idea in a sentence or two" textarea rows={3} bind:value={idea} maxlength={2000} hint="An AI model drafts a title, description and skills for you to edit. Nothing is posted until you choose Post project." />
+			<div><Button loading={drafting} disabled={!idea.trim()} onclick={draft}>Draft it for me</Button></div>
+		</section>
+	{/if}
+
 	<form class="panel form" onsubmit={submit}>
 		{#if error}<p class="form-error" role="alert">{error}</p>{/if}
 
@@ -92,3 +124,4 @@
 		</div>
 	</form>
 </div>
+
