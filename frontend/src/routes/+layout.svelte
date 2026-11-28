@@ -73,9 +73,11 @@
 			{ href: '/admin/proposals', label: 'Proposals', icon: 'description' },
 			{ href: '/admin/payments', label: 'Payments', icon: 'payments' },
 			{ href: '/admin/disputes', label: 'Disputes', icon: 'gavel' },
+			{ href: '/reports', label: 'Reports', icon: 'monitoring' }
 		],
 		manager: [
 			{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+			{ href: '/reports', label: 'Overview', icon: 'monitoring' },
 			{ href: '/reports/clients', label: 'Clients', icon: 'business' },
 			{ href: '/reports/services', label: 'Services', icon: 'design_services' },
 		]
