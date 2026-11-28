@@ -88,6 +88,27 @@ def _execute_mssql(conn, sql: str, params: tuple, is_insert: bool) -> int:
     return int(row[0]) if row and row[0] is not None else 0
 
 
+def call_procedure(conn, sql: str, params=()) -> list[dict]:
+    """
+    Example
+        rows = call_procedure(
+            conn,
+            "DECLARE @id INT; "
+            "EXEC dbo.sp_record_payment @assignment_id=?, @amount=?, @method=?, @payment_id=@id OUTPUT; "
+            "SELECT @id AS payment_id;",
+            (assignment_id, amount, method),
+        )
+        payment_id = rows[0]["payment_id"]
+    """
+    try:
+        return query(conn, "SET NOCOUNT ON; " + sql, params)
+    except Exception as error:
+        translated = _translate_error(error)
+        if translated is None:
+            raise
+        raise translated from error
+
+
 def _clean_value(value):
     if isinstance(value, Decimal):
         return float(value)
@@ -114,11 +135,27 @@ _UNIQUE_MESSAGES = {
     "AIService.service_name": "A service with this name already exists",
 }
 
+# The same messages for SQL Server
+_UNIQUE_MESSAGES_MSSQL = {
+    "UQ_UserAccount_email": _UNIQUE_MESSAGES["UserAccount.email"],
+    "UQ_Proposal_project_freelancer": _UNIQUE_MESSAGES["Proposal.project_id, Proposal.freelancer_id"],
+    "UQ_Assignment_project": _UNIQUE_MESSAGES["Assignment.project_id"],
+    "UQ_Assignment_proposal": _UNIQUE_MESSAGES["Assignment.proposal_id"],
+    "UQ_Review_project_direction": _UNIQUE_MESSAGES["Review.project_id, Review.direction"],
+    "UQ_SkillCategory_name": _UNIQUE_MESSAGES["SkillCategory.category_name"],
+    "UQ_AISkill_name": _UNIQUE_MESSAGES["AISkill.skill_name"],
+    "UQ_AIService_name": _UNIQUE_MESSAGES["AIService.service_name"],
+}
+
+
 def _translate_error(error: Exception) -> DbRuleError | None:
     """Turn a database error into a DbRuleError with a readable message.
 
     Returns None when the error is not a rule violation
     """
+    if config.DB_ENGINE == "mssql":
+        return _translate_mssql_error(error)
+
     if not isinstance(error, sqlite3.IntegrityError):
         return None
 
@@ -134,6 +171,33 @@ def _translate_error(error: Exception) -> DbRuleError | None:
         return DbRuleError("A required value is missing (" + message.split(": ")[-1] + ")")
     # Anything else is the text of a RAISE(ABORT, 'SOMETHUNG') inside a trigger.
     return DbRuleError(message)
+
+
+def _translate_mssql_error(error: Exception) -> DbRuleError | None:
+    text = str(error)
+    numbers = [int(n) for n in re.findall(r"\((\d+)\)", text)]
+    if not numbers:
+        return None
+    number = numbers[0]
+    # The readable part sits after the last ']' and before the '(number)'.
+    message = text.split("]")[-1].split(f"({number})")[0].strip()
+
+    if number in (2601, 2627):
+        for constraint, friendly in _UNIQUE_MESSAGES_MSSQL.items():
+            if constraint in text:
+                return DbRuleError(friendly)
+        return DbRuleError("This record already exists")
+    if number == 547:
+        return DbRuleError("One of the values is not allowed, or refers to a record that does not exist or is still in use")
+    if number == 515:
+        return DbRuleError("A required value is missing")
+    if number == 50403:
+        return NotOwnerError(message)
+    if number == 50404:
+        return NotFoundError(message)
+    if 50000 <= number <= 50099:
+        return DbRuleError(message)
+    return None
 
 
 # Transactions
