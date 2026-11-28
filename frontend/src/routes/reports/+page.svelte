@@ -178,3 +178,17 @@
 		</section>
 	</div>
 {/if}
+
+<style>
+	.chart-and-table {
+		display: grid;
+		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+		gap: var(--space-6);
+		align-items: start;
+	}
+	@media (max-width: 62rem) {
+		.chart-and-table {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
