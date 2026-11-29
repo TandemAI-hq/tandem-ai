@@ -107,8 +107,65 @@ def test_review_before_completion_is_400(client):
     assert response.status_code == 400 and "completed projects" in response.json()["detail"]
 
 
+def test_outsider_cannot_review(client):
+    before = fetch_one(client, "SELECT COUNT(*) AS n FROM Review")["n"]
+    for email in ("client2@aifreelance.test", "freelancer1@aifreelance.test", "admin@aifreelance.test"):
+        login(client, email)                            # project 4 is completed, with client 5 and freelancer 8
+        assert client.post("/api/projects/4/reviews", json={"rating": 1, "comment": "x"}).status_code == 403
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM Review")["n"] == before
+
+
 def test_rating_must_be_one_to_five(client):
     login(client, "freelancer8@aifreelance.test")       # may still review project 4
     for rating in (0, 6):
         assert client.post("/api/projects/4/reviews", json={"rating": rating, "comment": ""}).status_code == 400
     assert client.post("/api/projects/4/reviews", json={"rating": 5, "comment": ""}).status_code == 201
+
+
+# --- disputes ----------------------------------------------------------------
+
+def test_dispute_raise_and_resolve(client):
+    login(client, "freelancer2@aifreelance.test")
+    raised = client.post("/api/projects/5/disputes", json={"subject": "Unclear scope", "description": "Requirements keep changing."})
+    assert raised.status_code == 201, raised.text
+    dispute_id = raised.json()["dispute_id"]
+    assert dispute_id in {d["dispute_id"] for d in client.get("/api/disputes/mine").json()}
+
+    login(client, "client6@aifreelance.test")           # the other party sees it too
+    assert dispute_id in {d["dispute_id"] for d in client.get("/api/disputes/mine").json()}
+
+    login(client, "admin@aifreelance.test")
+    listed = client.get("/api/admin/disputes").json()
+    assert len(listed) == 11
+    assert {"project_title", "raised_by_name", "status", "subject"} <= set(listed[0])
+    assert len(client.get("/api/admin/disputes", params={"status": "Open"}).json()) == 3
+
+    assert client.put(f"/api/admin/disputes/{dispute_id}", json={"status": "Resolved", "resolution_note": " "}).status_code == 400
+    assert client.put(f"/api/admin/disputes/{dispute_id}", json={"status": "Sorted", "resolution_note": "x"}).status_code == 400
+    assert client.put(f"/api/admin/disputes/{dispute_id}", json={"status": "Under Review", "resolution_note": ""}).status_code == 200
+
+    resolved = client.put(f"/api/admin/disputes/{dispute_id}", json={"status": "Resolved", "resolution_note": "Scope agreed in writing."})
+    assert resolved.status_code == 200
+    row = fetch_one(client, "SELECT * FROM Dispute WHERE dispute_id = ?", (dispute_id,))
+    assert (row["status"], row["resolved_by_staff_id"], row["resolution_note"]) == ("Resolved", 1, "Scope agreed in writing.")
+    assert row["resolved_at"] is not None
+    # Resolving a dispute is record-keeping only: the project is untouched.
+    assert fetch_one(client, "SELECT status FROM Project WHERE project_id = 5")["status"] == "In Progress"
+    assert client.put("/api/admin/disputes/9999", json={"status": "Open", "resolution_note": ""}).status_code == 404
+
+
+def test_only_parties_raise_disputes(client):
+    body = {"subject": "Not mine", "description": "I am not part of this project."}
+    for email in ("freelancer1@aifreelance.test", "client1@aifreelance.test", "admin@aifreelance.test"):
+        login(client, email)
+        assert client.post("/api/projects/5/disputes", json=body).status_code == 403
+    login(client, "client6@aifreelance.test")
+    assert client.post("/api/projects/5/disputes", json={"subject": " ", "description": "x"}).status_code == 400
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM Dispute")["n"] == 10
+
+
+def test_dispute_admin_routes_need_admin(client):
+    login(client, "manager@aifreelance.test")
+    assert client.get("/api/admin/disputes").status_code == 403
+    login(client, "client1@aifreelance.test")
+    assert client.put("/api/admin/disputes/3", json={"status": "Resolved", "resolution_note": "x"}).status_code == 403
