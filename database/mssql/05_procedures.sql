@@ -305,3 +305,120 @@ BEGIN
         THROW;
     END CATCH
 END;
+
+CREATE OR ALTER PROCEDURE dbo.sp_find_freelancers_by_skills
+    @project_id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Project WHERE project_id = @project_id)
+        THROW 50404, 'Project not found', 1;
+
+    DECLARE @required INT = (SELECT COUNT(*) FROM dbo.ProjectSkill WHERE project_id = @project_id);
+
+    SELECT f.freelancer_id,
+           f.full_name,
+           f.headline,
+           f.hourly_rate,
+           COUNT(*) AS matched_skills,
+           @required AS required_skills,
+           dbo.fn_freelancer_avg_rating(f.freelancer_id) AS avg_rating
+      FROM dbo.Freelancer f
+      JOIN dbo.UserAccount ua     ON ua.account_id = f.account_id
+      JOIN dbo.FreelancerSkill fs ON fs.freelancer_id = f.freelancer_id
+      JOIN dbo.ProjectSkill ps    ON ps.skill_id = fs.skill_id
+     WHERE ps.project_id = @project_id
+       AND ua.is_active = 1
+     GROUP BY f.freelancer_id, f.full_name, f.headline, f.hourly_rate
+     ORDER BY COUNT(*) DESC,
+              dbo.fn_freelancer_avg_rating(f.freelancer_id) DESC,
+              f.full_name;
+END;
+
+CREATE OR ALTER PROCEDURE dbo.sp_revenue_report
+    @date_from DATE,
+    @date_to DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF @date_from > @date_to
+        THROW 50080, 'The start date must not be after the end date', 1;
+
+    DECLARE @end_exclusive DATETIME2(0) = DATEADD(DAY, 1, CAST(@date_to AS DATETIME2(0)));
+
+    SELECT @date_from AS date_from,
+           @date_to AS date_to,
+           COUNT(*) AS payment_count,
+           COALESCE(SUM(amount), 0) AS total_payments,
+           dbo.fn_platform_fee(COALESCE(SUM(amount), 0)) AS platform_revenue
+      FROM dbo.Payment
+     WHERE status = 'Completed'
+       AND payment_date >= @date_from
+       AND payment_date < @end_exclusive;
+
+    SELECT FORMAT(payment_date, 'yyyy-MM') AS [month],
+           SUM(amount) AS total_payments,
+           dbo.fn_platform_fee(SUM(amount)) AS platform_revenue
+      FROM dbo.Payment
+     WHERE status = 'Completed'
+       AND payment_date >= @date_from
+       AND payment_date < @end_exclusive
+     GROUP BY FORMAT(payment_date, 'yyyy-MM')
+     ORDER BY FORMAT(payment_date, 'yyyy-MM');
+END;
+
+CREATE OR ALTER PROCEDURE dbo.sp_freelancer_report
+    @freelancer_id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Freelancer WHERE freelancer_id = @freelancer_id)
+        THROW 50404, 'Freelancer not found', 1;
+
+    -- 1. Profile
+    SELECT f.*, ua.email, ua.is_active, ua.created_at
+      FROM dbo.Freelancer f
+      JOIN dbo.UserAccount ua ON ua.account_id = f.account_id
+     WHERE f.freelancer_id = @freelancer_id;
+
+    -- 2. Summary
+    SELECT *
+      FROM dbo.vw_freelancer_project_summary
+     WHERE freelancer_id = @freelancer_id;
+
+    -- 3. Skills
+    SELECT s.skill_id, s.skill_name, sc.category_name, fs.proficiency
+      FROM dbo.FreelancerSkill fs
+      JOIN dbo.AISkill s ON s.skill_id = fs.skill_id
+      JOIN dbo.SkillCategory sc ON sc.category_id = s.category_id
+     WHERE fs.freelancer_id = @freelancer_id
+     ORDER BY sc.category_name, s.skill_name;
+
+    -- 4. Services
+    SELECT s.service_id, s.service_name, fs.price
+      FROM dbo.FreelancerService fs
+      JOIN dbo.AIService s ON s.service_id = fs.service_id
+     WHERE fs.freelancer_id = @freelancer_id
+     ORDER BY s.service_name;
+
+    -- 5. Assignments
+    SELECT v.project_id, v.title, v.project_status, v.client_name,
+           v.agreed_amount, v.amount_paid, v.outstanding_amount, v.payment_status
+      FROM dbo.vw_project_payment_summary v
+     WHERE v.freelancer_id = @freelancer_id
+     ORDER BY v.project_id DESC;
+
+    -- 6. Reviews received
+    SELECT r.review_id, r.project_id, pr.title, r.rating, r.comment, r.created_at
+      FROM dbo.Review r
+      JOIN dbo.Project pr ON pr.project_id = r.project_id
+      JOIN dbo.Assignment a ON a.project_id = r.project_id
+      JOIN dbo.Proposal p ON p.proposal_id = a.proposal_id
+     WHERE p.freelancer_id = @freelancer_id
+       AND r.direction = 'ClientToFreelancer'
+     ORDER BY r.created_at DESC;
+END;
+
