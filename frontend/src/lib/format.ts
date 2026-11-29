@@ -19,7 +19,7 @@ export function rating(value: number | null | undefined): string {
 
 /** Accepts '2026-09-25' and '2026-09-25 10:10:00'. */
 function parse(value: string): Date {
-	return new Date(value);
+	return new Date(value.replace(' ', 'T'));
 }
 
 export function date(value: string | null | undefined): string {
