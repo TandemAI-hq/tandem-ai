@@ -39,6 +39,27 @@ def test_seed_covers_every_status(seeded_conn):
     assert values("UserAccount", "role") == {"freelancer", "client", "admin", "manager"}
 
 
+def test_seed_totals_are_consistent(seeded_conn):
+    rows = db.query(
+        seeded_conn,
+        "SELECT a.assignment_id, a.amount_paid, "
+        "  (SELECT COALESCE(SUM(p.amount), 0) FROM Payment p "
+        "   WHERE p.assignment_id = a.assignment_id AND p.status = 'Completed') AS paid "
+        "FROM Assignment a",
+    )
+    for row in rows:
+        assert round(row["amount_paid"], 2) == round(row["paid"], 2), row
+
+
+def test_seed_reviews_are_only_on_completed_projects(seeded_conn):
+    row = db.query_one(
+        seeded_conn,
+        "SELECT COUNT(*) AS n FROM Review r JOIN Project p ON p.project_id = r.project_id "
+        "WHERE p.status <> 'Completed'",
+    )
+    assert row["n"] == 0
+
+
 def test_duplicate_proposal_rejected(conn):
     client_id = make_client(conn)
     freelancer_id = make_freelancer(conn)
