@@ -75,7 +75,7 @@ def execute(conn, sql: str, params=()) -> int:
             raise
         raise translated from error
 
-    return cursor.lastrowid if is_insert else 0
+    return (cursor.lastrowid or 0) if is_insert else 0
 
 
 def _execute_mssql(conn, sql: str, params: tuple, is_insert: bool) -> int:
