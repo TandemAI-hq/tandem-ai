@@ -36,7 +36,7 @@ export function month(value: string): string {
 
 export function statValue(value: number, kind: 'number' | 'money' | 'rating'): string {
 	if (kind === 'money') return money(value);
-	if (kind === 'rating') return value ? value.toFixed(1) + ' / 5' : '-';
+	if (kind === 'rating') return value ? value.toFixed(1) + ' / 5' : 'None yet';
 	return number(value);
 }
 
