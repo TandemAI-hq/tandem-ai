@@ -159,3 +159,149 @@ BEGIN
        SET status = 'Withdrawn'
      WHERE proposal_id = @proposal_id;
 END;
+
+CREATE OR ALTER PROCEDURE dbo.sp_record_payment
+    @assignment_id INT,
+    @amount DECIMAL(12,2),
+    @method NVARCHAR(20),
+    @payment_id INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @project_id INT, @project_status NVARCHAR(20), @outstanding DECIMAL(12,2);
+
+    SELECT @project_id = project_id
+      FROM dbo.Assignment
+     WHERE assignment_id = @assignment_id;
+
+    IF @project_id IS NULL
+        THROW 50404, 'Assignment not found', 1;
+
+    SELECT @project_status = status FROM dbo.Project WHERE project_id = @project_id;
+
+    IF @project_status NOT IN ('In Progress', 'Completed')
+        THROW 50050, 'Payments can only be recorded for projects that are in progress or completed', 1;
+    IF @method NOT IN ('Card', 'Bank Transfer', 'PayPal')
+        THROW 50051, 'The payment method must be one of: Card, Bank Transfer, PayPal', 1;
+    IF @amount IS NULL OR @amount <= 0
+        THROW 50052, 'The payment amount must be greater than zero', 1;
+
+    SET @outstanding = dbo.fn_project_outstanding(@project_id);
+    IF @amount > @outstanding
+    BEGIN
+        -- THROW needs its message in a variable when it is built from values.
+        DECLARE @message NVARCHAR(200) = CONCAT(
+            'A payment of ', FORMAT(@amount, '0.00'),
+            ' is more than the outstanding amount of ', FORMAT(@outstanding, '0.00'));
+        THROW 50053, @message, 1;
+    END
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO dbo.Payment (assignment_id, amount, method, status, payment_date)
+        VALUES (@assignment_id, @amount, @method, 'Completed', SYSDATETIME());
+
+        SET @payment_id = CAST(SCOPE_IDENTITY() AS INT);
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+
+CREATE OR ALTER PROCEDURE dbo.sp_complete_project
+    @project_id INT,
+    @actor_role NVARCHAR(20),
+    @actor_client_id INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @owner_id INT, @status NVARCHAR(20);
+    DECLARE @today DATE = CAST(GETDATE() AS DATE);
+
+    SELECT @owner_id = client_id, @status = status
+      FROM dbo.Project
+     WHERE project_id = @project_id;
+
+    IF @owner_id IS NULL
+        THROW 50404, 'Project not found', 1;
+    IF @actor_role IS NULL OR @actor_role NOT IN ('admin', 'client')
+        THROW 50403, 'Your account does not have access to this', 1;
+    IF @actor_role = 'client' AND (@actor_client_id IS NULL OR @owner_id <> @actor_client_id)
+        THROW 50403, 'This project belongs to another client', 1;
+    IF @status <> 'In Progress'
+        THROW 50060, 'Only a project that is in progress can be completed', 1;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        UPDATE dbo.Project
+           SET status = 'Completed', completed_date = @today
+         WHERE project_id = @project_id;
+
+        UPDATE dbo.Assignment
+           SET end_date = @today
+         WHERE project_id = @project_id;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+
+CREATE OR ALTER PROCEDURE dbo.sp_cancel_project
+    @project_id      INT,
+    @actor_role      NVARCHAR(20),
+    @actor_client_id INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @owner_id INT, @status NVARCHAR(20);
+
+    SELECT @owner_id = client_id, @status = status
+      FROM dbo.Project
+     WHERE project_id = @project_id;
+
+    IF @owner_id IS NULL
+        THROW 50404, 'Project not found', 1;
+    IF @actor_role IS NULL OR @actor_role NOT IN ('admin', 'client')
+        THROW 50403, 'Your account does not have access to this', 1;
+    IF @actor_role = 'client' AND (@actor_client_id IS NULL OR @owner_id <> @actor_client_id)
+        THROW 50403, 'This project belongs to another client', 1;
+    IF @actor_role = 'admin' AND @status NOT IN ('Open', 'In Progress')
+        THROW 50070, 'A completed or cancelled project cannot be cancelled', 1;
+    IF @actor_role <> 'admin' AND @status <> 'Open'
+        THROW 50071, 'You can only cancel a project while it is open. Ask an administrator for help', 1;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        UPDATE dbo.Proposal
+           SET status = 'Rejected'
+         WHERE project_id = @project_id
+           AND status = 'Pending';
+
+        UPDATE dbo.Project
+           SET status = 'Cancelled'
+         WHERE project_id = @project_id;
+
+        UPDATE dbo.Assignment
+           SET end_date = CAST(GETDATE() AS DATE)
+         WHERE project_id = @project_id
+           AND end_date IS NULL;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
