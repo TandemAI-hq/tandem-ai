@@ -58,6 +58,22 @@ def test_catalogue_changes_need_admin(client):
         assert client.delete("/api/skills/1").status_code == 403
 
 
+def test_delete_skill_in_use_is_400(client):
+    login(client, "admin@aifreelance.test")
+    response = client.delete("/api/skills/1")
+    assert response.status_code == 400
+    assert "in use" in response.json()["detail"]
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM AISkill")["n"] == 18
+
+
+def test_duplicate_or_invalid_catalogue_item_is_400(client):
+    login(client, "admin@aifreelance.test")
+    assert client.post("/api/skills", json={"category_id": 1, "skill_name": "XGBoost", "description": ""}).status_code == 400
+    assert client.post("/api/skills", json={"category_id": 1, "skill_name": "  ", "description": ""}).status_code == 400
+    assert client.post("/api/services", json={"category_id": 1, "service_name": "Free", "description": "", "base_price": 0}).status_code == 400
+    assert client.put("/api/skills/9999", json={"category_id": 1, "skill_name": "Ghost", "description": ""}).status_code == 404
+
+
 # --- freelancers -------------------------------------------------------------
 
 def test_freelancer_list_and_filters(client):
