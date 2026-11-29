@@ -10,9 +10,11 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import Button from '#lib/components/Button.svelte';
 	import IconButton from '#lib/components/IconButton.svelte';
+	import ThemeControls from '#lib/components/ThemeControls.svelte';
 	import Toasts from '#lib/components/Toasts.svelte';
 	import { initials } from '#lib/format.ts';
 	import { mayOpen, publicPaths, session } from '#lib/session.svelte.ts';
+	import { theme } from '#lib/theme.svelte.ts';
 	import { toast } from '#lib/toast.svelte.ts';
 	import type { Role } from '#lib/types.ts';
 	import type { LayoutProps } from './$types';
@@ -20,7 +22,15 @@
 	let { children }: LayoutProps = $props();
 
 	onMount(() => {
+		theme.start();
 		session.load();
+	});
+
+	// Recolour the page whenever the theme, the mode or the device setting changes.
+	$effect(() => {
+		theme.seed;
+		theme.isDark;
+		theme.apply();
 	});
 
 	let path = $derived(page.url.pathname);
@@ -125,6 +135,7 @@
 		<header class="top-bar">
 			<a class="brand" href="/"><md-icon aria-hidden="true">hub</md-icon>Tandem AI</a>
 			<div class="row bar-actions">
+				<ThemeControls />
 				{#if session.user}
 					<Button variant="tonal" href="/dashboard">Go to dashboard</Button>
 				{:else}
@@ -178,6 +189,7 @@
 				</span>
 				<a class="brand bar-brand" href="/dashboard">Tandem AI</a>
 				<div class="row bar-actions">
+					<ThemeControls />
 				</div>
 			</header>
 			<main>
