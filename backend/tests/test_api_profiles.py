@@ -127,9 +127,34 @@ def test_freelancer_updates_own_profile_skills_and_services(client):
     assert [(s["service_id"], s["price"]) for s in services.json()] == [(11, 900)]
 
 
+def test_invalid_skill_update_changes_nothing(client):
+    login(client, "freelancer5@aifreelance.test")
+    before = fetch_one(client, "SELECT COUNT(*) AS n FROM FreelancerSkill WHERE freelancer_id = 5")["n"]
+    for body in ([{"skill_id": 9999, "proficiency": "Expert"}], [{"skill_id": 1, "proficiency": "Wizard"}]):
+        assert client.put("/api/freelancers/me/skills", json=body).status_code == 400
+    assert fetch_one(client, "SELECT COUNT(*) AS n FROM FreelancerSkill WHERE freelancer_id = 5")["n"] == before
+
+
 def test_client_cannot_use_freelancer_profile_routes(client):
     login(client, "client1@aifreelance.test")
     assert client.put("/api/freelancers/me/skills", json=[]).status_code == 403
+
+
+# --- clients -----------------------------------------------------------------
+
+def test_client_detail_and_update(client):
+    login(client, "client3@aifreelance.test")
+    body = client.get("/api/clients/3").json()
+    assert body["client_name"] == "FinEdge Analytics"
+    assert body["summary"]["total_projects"] == 2
+    assert body["avg_rating"] == 4.0          # one review from a freelancer
+    assert len(body["reviews"]) == 1
+
+    updated = client.put("/api/clients/me", json={
+        "contact_name": "Oliver Grant", "organisation_name": "FinEdge Group", "country": "United Kingdom",
+    })
+    assert updated.status_code == 200 and updated.json()["client_name"] == "FinEdge Group"
+    assert client.get("/api/clients/9999").status_code == 404
 
 
 # --- dashboard ---------------------------------------------------------------
