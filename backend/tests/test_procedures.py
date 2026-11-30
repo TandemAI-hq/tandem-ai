@@ -352,3 +352,11 @@ def test_freelancer_report_lists_assignments_and_reviews(conn):
     assert report["summary"]["projects_completed"] == 1
     assert len(report["assignments"]) == 1 and report["assignments"][0]["project_id"] == project_id
     assert len(report["reviews"]) == 1 and report["reviews"][0]["rating"] == 5
+
+
+@pytest.mark.parametrize("deadline", ["zzz", "9999", "2027-13-45", "2027-06-30T00:00:00", ""])
+def test_register_project_deadline_must_be_a_real_date(conn, deadline):
+    client_id = make_client(conn)
+    with pytest.raises(db.DbRuleError, match="deadline"):
+        sp.sp_register_project(conn, client_id, "T", "D", 1, 1500.0, deadline, [1])
+    assert _count(conn, "Project") == 0

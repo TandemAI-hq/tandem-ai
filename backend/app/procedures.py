@@ -100,6 +100,13 @@ def sp_register_project(conn, client_id: int, title: str, description: str, serv
         raise DbRuleError("A project needs a description")
     if budget is None or budget <= 0:
         raise DbRuleError("The budget must be greater than zero")
+    # The deadline si] text, so make sure it really is a date
+    # written in YYYY-MM-DD
+    try:
+        if len(deadline or "") != 10:
+            raise ValueError
+        deadline = date.fromisoformat(deadline).isoformat()
+    except ValueError:
         raise DbRuleError("The deadline must be a real date written as YYYY-MM-DD") from None
     if deadline <= today:
         raise DbRuleError("The deadline must be a date in the future")
