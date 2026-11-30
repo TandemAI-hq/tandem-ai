@@ -78,6 +78,12 @@ def test_register_project_unknown_service_rejected(conn):
     assert _count(conn, "Project") == 0
 
 
+def test_register_project_duplicate_skill_ids_deduplicated(conn):
+    client_id = make_client(conn)
+    sp.sp_register_project(conn, client_id, "T", "D", 1, 1500.0, FUTURE, [1, 1, 2])
+    assert _count(conn, "ProjectSkill") == 2
+
+
 def test_register_project_deadline_in_past_rejected(conn):
     client_id = make_client(conn)
     with pytest.raises(db.DbRuleError, match="deadline"):

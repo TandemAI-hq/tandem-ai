@@ -91,7 +91,7 @@ def sp_register_project(conn, client_id: int, title: str, description: str, serv
     """Create a project together with its required skills. Returns the new project_id.    """
     title = (title or "").strip()
     description = (description or "").strip()
-    unique_skill_ids = skill_ids or []
+    unique_skill_ids = sorted(set(skill_ids or []))
     today = _today()
 
     if not title:
