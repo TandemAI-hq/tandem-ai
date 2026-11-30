@@ -111,6 +111,7 @@ CREATE TABLE Project (
     CONSTRAINT FK_Project_client FOREIGN KEY (client_id) REFERENCES Client (client_id),
     CONSTRAINT FK_Project_service FOREIGN KEY (service_id) REFERENCES AIService (service_id),
     CONSTRAINT CK_Project_budget CHECK (budget > 0),
+    CONSTRAINT CK_Project_deadline CHECK (deadline > posted_date),
     CONSTRAINT CK_Project_status CHECK (status IN ('Open', 'In Progress', 'Completed', 'Cancelled'))
 );
 
