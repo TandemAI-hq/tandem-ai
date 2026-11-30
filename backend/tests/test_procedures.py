@@ -46,6 +46,21 @@ def test_project_outstanding_is_zero_without_assignment(conn):
     assert sp.fn_project_outstanding(conn, project_id) == 0.0
 
 
+def test_rating_earnings_and_outstanding_for_active_freelancer(conn):
+    _, freelancer_id, project_id, _, assignment_id = _assigned(conn)
+    make_payment(conn, assignment_id, 400.0)
+    make_payment(conn, assignment_id, 50.0, status="Pending")
+    set_project_status(conn, project_id, "Completed")
+    db.execute(conn, "INSERT INTO Review (project_id, direction, rating) VALUES (?, 'ClientToFreelancer', 4)", (project_id,))
+    # A review written BY the freelancer must not count towards their own rating.
+    db.execute(conn, "INSERT INTO Review (project_id, direction, rating) VALUES (?, 'FreelancerToClient', 1)", (project_id,))
+    conn.commit()
+
+    assert sp.fn_freelancer_avg_rating(conn, freelancer_id) == 4.0
+    assert sp.fn_freelancer_total_earnings(conn, freelancer_id) == 360.0
+    assert sp.fn_project_outstanding(conn, project_id) == 600.0
+
+
 # --- sp_register_project -----------------------------------------------------
 
 def test_register_project_creates_project_and_skills(conn):
