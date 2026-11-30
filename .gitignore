@@ -1,6 +1,6 @@
 # Python
 backend/.venv/
-backend/data/
+# backend/data/ # keep for demo
 __pycache__/
 .pytest_cache/
 
