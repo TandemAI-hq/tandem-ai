@@ -31,7 +31,7 @@ export function date(value: string | null | undefined): string {
 /** ex: '2026-09' -> 'Sep 2026' */
 export function month(value: string): string {
 	const parsed = parse(value + '-01');
-	return monthFormat.format(parsed);
+	return isNaN(parsed.getTime()) ? value : monthFormat.format(parsed);
 }
 
 export function statValue(value: number, kind: 'number' | 'money' | 'rating'): string {
