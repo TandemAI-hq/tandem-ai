@@ -1,3 +1,1 @@
-# Tandem AI
-
-AI projects and services freelancing platform.
+# Tandem AI: an AI projects and services freelancing platform
