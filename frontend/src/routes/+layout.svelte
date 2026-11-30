@@ -123,7 +123,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>Freelance platform</title>
+	<title>Tandem AI</title>
 </svelte:head>
 
 {#if !session.loaded}
