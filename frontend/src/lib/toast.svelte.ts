@@ -15,7 +15,7 @@ class Toasts {
 	private add(kind: ToastMessage['kind'], text: string) {
 		const id = this.nextId++;
 		this.items = [...untrack(() => this.items), { id, kind, text }];
-		setTimeout(() => this.dismiss(id), 4000);
+		setTimeout(() => this.dismiss(id), kind === 'error' ? 7000 : 4000);
 	}
 
 	success(text: string) {
