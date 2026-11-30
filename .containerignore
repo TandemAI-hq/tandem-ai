@@ -1,0 +1,14 @@
+# Keep local build artifacts out of the image build context. In particular
+# backend/.venv holds macOS binaries that must not overwrite the container's
+# own Linux virtualenv, and the host build/ and node_modules are rebuilt
+# inside the image.
+**/.venv
+**/__pycache__
+**/.pytest_cache
+backend/data
+frontend/node_modules
+frontend/build
+frontend/.svelte-kit
+**/.DS_Store
+.git
+deploy/tandem-ai-images.tar
