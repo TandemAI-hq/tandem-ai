@@ -126,6 +126,8 @@
 	<title>Tandem AI</title>
 </svelte:head>
 
+<svelte:window onkeydown={(event) => { if (event.key === 'Escape') drawerOpen = false; }} />
+
 {#if !session.loaded}
 	<div class="loading" aria-live="polite">
 		<md-circular-progress indeterminate aria-label="Loading"></md-circular-progress>
