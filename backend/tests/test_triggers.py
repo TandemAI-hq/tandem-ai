@@ -89,3 +89,51 @@ def test_review_on_completed_project_accepted(conn):
         (project_id,),
     )
     assert review_id > 0
+
+
+def test_views_return_zero_rows_for_inactive_users(conn):
+    freelancer_id = make_freelancer(conn)
+    client_id = make_client(conn)
+
+    f = db.query_one(conn, "SELECT * FROM vw_freelancer_project_summary WHERE freelancer_id = ?", (freelancer_id,))
+    assert f is not None
+    assert (f["proposals_sent"], f["projects_won"], f["projects_completed"]) == (0, 0, 0)
+    assert f["total_earned"] == 0
+    assert f["avg_rating"] == 0
+
+    c = db.query_one(conn, "SELECT * FROM vw_client_project_summary WHERE client_id = ?", (client_id,))
+    assert c is not None
+    assert (c["total_projects"], c["total_spent"]) == (0, 0)
+
+
+def test_views_summarise_a_paid_completed_project(conn):
+    client_id = make_client(conn)
+    freelancer_id = make_freelancer(conn)
+    project_id = make_project(conn, client_id)
+    assignment_id = make_assignment(conn, make_proposal(conn, project_id, freelancer_id, 1000.0))
+    make_payment(conn, assignment_id, 400.0)
+    set_project_status(conn, project_id, "Completed")
+    db.execute(
+        conn,
+        "INSERT INTO Review (project_id, direction, rating, comment) VALUES (?, 'ClientToFreelancer', 4, 'Good')",
+        (project_id,),
+    )
+    conn.commit()
+
+    f = db.query_one(conn, "SELECT * FROM vw_freelancer_project_summary WHERE freelancer_id = ?", (freelancer_id,))
+    assert (f["proposals_sent"], f["projects_won"], f["projects_completed"]) == (1, 1, 1)
+    assert f["total_earned"] == 360.0  # 400 paid minus the 10% platform fee
+    assert f["avg_rating"] == 4.0
+
+    c = db.query_one(conn, "SELECT * FROM vw_client_project_summary WHERE client_id = ?", (client_id,))
+    assert (c["total_projects"], c["completed_projects"], c["total_spent"]) == (1, 1, 400.0)
+
+    p = db.query_one(conn, "SELECT * FROM vw_project_payment_summary WHERE project_id = ?", (project_id,))
+    assert (p["agreed_amount"], p["amount_paid"], p["outstanding_amount"]) == (1000.0, 400.0, 600.0)
+    assert p["payment_status"] == "Partially Paid"
+
+    s = db.query_one(conn, "SELECT * FROM vw_service_report WHERE service_id = 1")
+    assert (s["project_count"], s["completed_count"], s["total_budget"]) == (1, 1, 1000.0)
+
+    m = db.query_one(conn, "SELECT * FROM vw_monthly_revenue WHERE revenue_month = '2026-03'")
+    assert (m["payment_count"], m["total_payments"], m["platform_revenue"]) == (1, 400.0, 40.0)
