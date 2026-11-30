@@ -25,7 +25,7 @@ function parse(value: string): Date {
 export function date(value: string | null | undefined): string {
 	if (!value) return '';
 	const parsed = parse(value);
-	return dateFormat.format(parsed);
+	return isNaN(parsed.getTime()) ? value : dateFormat.format(parsed);
 }
 
 /** ex: '2026-09' -> 'Sep 2026' */
