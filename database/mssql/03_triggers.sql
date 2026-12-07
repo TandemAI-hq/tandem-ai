@@ -13,6 +13,7 @@ BEGIN
         ;THROW 50001, 'Proposals can only be submitted for open projects', 1;
     END
 END;
+GO
 
 CREATE OR ALTER TRIGGER dbo.trg_assignment_after_insert
 ON dbo.Assignment
@@ -38,6 +39,7 @@ BEGIN
      WHERE pr.proposal_id <> i.proposal_id
        AND pr.status = 'Pending';
 END;
+GO
 
 CREATE OR ALTER TRIGGER dbo.trg_payment_after_insert
 ON dbo.Payment
@@ -63,6 +65,7 @@ BEGIN
       FROM dbo.Assignment a
      WHERE a.assignment_id IN (SELECT assignment_id FROM inserted);
 END;
+GO
 
 CREATE OR ALTER TRIGGER dbo.trg_review_check_project_completed
 ON dbo.Review
@@ -79,3 +82,4 @@ BEGIN
         ;THROW 50002, 'Reviews can only be left on completed projects', 1;
     END
 END;
+GO

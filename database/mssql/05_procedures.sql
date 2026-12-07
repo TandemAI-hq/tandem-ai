@@ -54,6 +54,7 @@ BEGIN
         THROW;
     END CATCH
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_submit_proposal
     @project_id INT,
@@ -89,6 +90,7 @@ BEGIN
         THROW;
     END CATCH
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_accept_proposal
     @proposal_id INT,
@@ -134,6 +136,7 @@ BEGIN
         THROW;
     END CATCH
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_withdraw_proposal
     @proposal_id INT,
@@ -159,6 +162,7 @@ BEGIN
        SET status = 'Withdrawn'
      WHERE proposal_id = @proposal_id;
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_record_payment
     @assignment_id INT,
@@ -212,6 +216,7 @@ BEGIN
         THROW;
     END CATCH
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_complete_project
     @project_id INT,
@@ -255,6 +260,7 @@ BEGIN
         THROW;
     END CATCH
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_cancel_project
     @project_id      INT,
@@ -305,6 +311,7 @@ BEGIN
         THROW;
     END CATCH
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_find_freelancers_by_skills
     @project_id INT
@@ -335,6 +342,7 @@ BEGIN
               dbo.fn_freelancer_avg_rating(f.freelancer_id) DESC,
               f.full_name;
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_revenue_report
     @date_from DATE,
@@ -368,6 +376,7 @@ BEGIN
      GROUP BY FORMAT(payment_date, 'yyyy-MM')
      ORDER BY FORMAT(payment_date, 'yyyy-MM');
 END;
+GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_freelancer_report
     @freelancer_id INT
@@ -421,4 +430,4 @@ BEGIN
        AND r.direction = 'ClientToFreelancer'
      ORDER BY r.created_at DESC;
 END;
-
+GO

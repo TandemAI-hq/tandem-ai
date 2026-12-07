@@ -4,6 +4,7 @@ AS
 BEGIN
     RETURN ROUND(@amount * 0.10, 2);
 END;
+GO
 
 CREATE OR ALTER FUNCTION dbo.fn_freelancer_avg_rating (@freelancer_id INT)
 RETURNS DECIMAL(4,2)
@@ -20,6 +21,7 @@ BEGIN
 
     RETURN ISNULL(@average, 0);
 END;
+GO
 
 CREATE OR ALTER FUNCTION dbo.fn_project_outstanding (@project_id INT)
 RETURNS DECIMAL(12,2)
@@ -33,6 +35,7 @@ BEGIN
 
     RETURN ISNULL(@outstanding, 0);
 END;
+GO
 
 CREATE OR ALTER FUNCTION dbo.fn_freelancer_total_earnings (@freelancer_id INT)
 RETURNS DECIMAL(12,2)
@@ -48,3 +51,4 @@ BEGIN
     SET @paid = ISNULL(@paid, 0);
     RETURN @paid - dbo.fn_platform_fee(@paid);
 END;
+GO

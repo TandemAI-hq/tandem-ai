@@ -27,6 +27,7 @@ SELECT
       WHERE p.freelancer_id = f.freelancer_id
         AND r.direction = 'ClientToFreelancer') AS avg_rating
 FROM dbo.Freelancer f;
+GO
 
 CREATE OR ALTER VIEW dbo.vw_client_project_summary AS
 SELECT
@@ -47,6 +48,7 @@ SELECT
        JOIN dbo.Project p ON p.project_id = a.project_id
       WHERE p.client_id = c.client_id) AS total_spent
 FROM dbo.Client c;
+GO
 
 CREATE OR ALTER VIEW dbo.vw_project_payment_summary AS
 SELECT
@@ -68,6 +70,7 @@ JOIN dbo.Project    pr ON pr.project_id = a.project_id
 JOIN dbo.Client     c  ON c.client_id = pr.client_id
 JOIN dbo.Proposal   p  ON p.proposal_id = a.proposal_id
 JOIN dbo.Freelancer f  ON f.freelancer_id = p.freelancer_id;
+GO
 
 CREATE OR ALTER VIEW dbo.vw_service_report AS
 SELECT
@@ -86,6 +89,7 @@ SELECT
       WHERE fs.service_id = s.service_id) AS freelancer_count
 FROM dbo.AIService s
 JOIN dbo.SkillCategory sc ON sc.category_id = s.category_id;
+GO
 
 CREATE OR ALTER VIEW dbo.vw_monthly_revenue AS
 SELECT
@@ -96,3 +100,4 @@ SELECT
 FROM dbo.Payment
 WHERE status = 'Completed'
 GROUP BY FORMAT(payment_date, 'yyyy-MM');
+GO
