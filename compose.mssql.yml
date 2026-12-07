@@ -1,0 +1,56 @@
+# SQL Server variant. An overlay on compose.yml; amd64 only
+
+x-mssql-image: &mssql-image mcr.microsoft.com/mssql/server:2022-CU27-GDR2-ubuntu-22.04
+x-sa-password: &sa-password "${MSSQL_SA_PASSWORD:-Tandem-Demo-2026}"
+
+services:
+  mssql:
+    image: *mssql-image
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: *sa-password
+    expose:
+      - "1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -b -Q 'SELECT 1' > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  # One-shot: creates the database, then runs database/mssql/*.sql in order.
+  mssql-init:
+    image: *mssql-image
+    platform: linux/amd64
+    depends_on:
+      mssql:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: *sa-password
+    volumes:
+      - ./database/mssql:/scripts:ro
+    entrypoint: ["/bin/bash", "-ec"]
+    # -C trusts the server's self-signed certificate, -b stops on the first
+    # error, -I turns QUOTED_IDENTIFIER on (as the ODBC driver does).
+    command:
+      - |
+        run() { /opt/mssql-tools18/bin/sqlcmd -C -S mssql -U sa -P "$$MSSQL_SA_PASSWORD" -b -I "$$@"; }
+        run -Q "IF DB_ID('AIFreelance') IS NULL CREATE DATABASE AIFreelance"
+        for script in /scripts/0*.sql; do
+          echo "Running $$script"
+          run -d AIFreelance -i "$$script"
+        done
+        echo "Database ready"
+    restart: "no"
+
+  backend:
+    image: localhost/tandem-ai-backend:1.0-mssql
+    platform: linux/amd64
+    depends_on:
+      mssql-init:
+        condition: service_completed_successfully
+    environment:
+      DB_ENGINE: mssql
+      MSSQL_CONNECTION_STRING: "DRIVER={ODBC Driver 18 for SQL Server};SERVER=mssql;DATABASE=AIFreelance;UID=sa;PWD=${MSSQL_SA_PASSWORD:-Tandem-Demo-2026};TrustServerCertificate=yes"

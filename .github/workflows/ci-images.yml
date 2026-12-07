@@ -1,0 +1,57 @@
+name: ci-images
+
+# Builds the container images and publishes them as tar files (workflow
+# artifacts). Load one with "podman load -i <file>", then "podman compose up -d".
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # Emulation for the arm64 build; the runner itself is amd64.
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - name: Build and save images
+        env:
+          CONTAINER_ENGINE: podman
+        run: scripts/build-images.sh
+
+      # archive: false uploads each tar as it is, instead of zipping it.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tandem-ai-images-amd64.tar
+          path: deploy/tandem-ai-images-amd64.tar
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tandem-ai-images-arm64.tar
+          path: deploy/tandem-ai-images-arm64.tar
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tandem-ai-backend-mssql-amd64.tar
+          path: deploy/tandem-ai-backend-mssql-amd64.tar
+          archive: false
+          if-no-files-found: error
