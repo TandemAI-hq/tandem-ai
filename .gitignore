@@ -17,3 +17,6 @@ frontend/build/
 # Working files
 .superpowers/
 .DS_Store
+
+# Image tars from scripts/build-images.sh
+deploy/*.tar

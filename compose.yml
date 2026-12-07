@@ -1,0 +1,20 @@
+services:
+  # The Litestar API on SQLite. Not publisehd to the host; only the web
+  # container reachse it, over the compose network, as "backend".
+  backend:
+    image: localhost/tandem-ai-backend:1.0
+    environment:
+      # Override by exporting JWT_SECRET before "podman compose up".
+      JWT_SECRET: "${JWT_SECRET:-R4U-rh0KxNO6IlOinFrxvLDfv7Woh69UBTEEsOFVJITKsTG0IJBpsFVOgRNSndAE}"
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  # Serves the built front end and proxies /api to the backend.
+  web:
+    image: localhost/tandem-ai-web:1.0
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
