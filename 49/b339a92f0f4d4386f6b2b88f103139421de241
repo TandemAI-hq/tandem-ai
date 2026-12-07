@@ -1,0 +1,25 @@
+database/mssql/02_functions.sql
+  s_401a9a16d8a754::t_8e1bd277c5581b 7,24,38,54
+database/mssql/03_triggers.sql
+  s_401a9a16d8a754::t_3450860d08be0f 16,42,68,85
+database/mssql/04_views.sql
+  s_401a9a16d8a754::t_f083ee28d002a8 30,51,73,92,102-103
+database/mssql/05_procedures.sql
+  s_401a9a16d8a754::t_1a528a8b47c5d9 57,93,139,165,219,263,314,345,379,433
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "49b339a92f0f4d4386f6b2b88f103139421de241",
+  "prompts": {},
+  "sessions": {
+    "s_401a9a16d8a754": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0452c33a-6573-4576-b8aa-ef0c3735601f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "unknown"
+    }
+  }
+}
