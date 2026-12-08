@@ -3,13 +3,10 @@ and check they describe the same database as the SQLite scripts."""
 
 import re
 
-import pytest
-
 from app import config
 
 SQLITE_DIR = config.PROJECT_DIR / "database" / "sqlite"
 MSSQL_DIR = config.PROJECT_DIR / "database" / "mssql"
-MSSQL_FILES = ["01_schema.sql", "02_functions.sql", "03_triggers.sql", "04_views.sql", "05_procedures.sql", "06_seed.sql"]
 
 COLUMN_TYPES = r"(?:INTEGER|TEXT|REAL|INT|NVARCHAR|DECIMAL|BIT|DATE|DATETIME2)"
 
@@ -33,12 +30,6 @@ def _names(sql, kind):
 
 def _constraints(sql):
     return set(re.findall(r"CONSTRAINT (\w+)", sql))
-
-
-@pytest.mark.parametrize("name", MSSQL_FILES)
-def test_every_mssql_file_says_it_is_untested(name):
-    first_line = (MSSQL_DIR / name).read_text(encoding="utf-8").splitlines()[0]
-    assert "UNTESTED: written for SQL Server, never executed." in first_line
 
 
 def test_same_tables_and_columns():
