@@ -1,0 +1,21 @@
+frontend/Dockerfile
+  s_3b208373aa675c::t_3658246ce64064 15-17
+frontend/nginx.conf
+  s_3b208373aa675c::t_cb6795fedbf314 5-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8617638aee882e674098d95c42a7cadb757dfc72",
+  "prompts": {},
+  "sessions": {
+    "s_3b208373aa675c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eef1ede7-b38d-4acc-9511-c1be94ff421d",
+        "model": "unknown"
+      },
+      "human_author": "unknown"
+    }
+  }
+}
