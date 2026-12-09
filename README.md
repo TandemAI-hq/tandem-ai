@@ -14,22 +14,44 @@
 
 Every command below works with either engine: swap `podman` for `docker` as you like.
 
-**1. Get the images**
-
-Download the tars for your machine from [Releases](https://github.com/TandemAI-hq/tandem-ai/releases) and load them:
+**1. Download** from [Releases](https://github.com/TandemAI-hq/tandem-ai/releases)
 
 | File | What it is |
 |---|---|
+| `tandem-ai-compose.zip` | the compose files, the SQL Server scripts, and these instructions |
 | `tandem-ai-images-amd64.tar` | backend (SQLite) + web, for Intel/AMD machines |
 | `tandem-ai-images-arm64.tar` | the same, for ARM machines (Apple Silicon and others) |
-| `tandem-ai-backend-mssql-amd64.tar` | SQL Server backend; load it on top of the amd64 tar |
+| `tandem-ai-backend-mssql-amd64.tar` | SQL Server backend only, no web |
 
-```bash
-podman load -i tandem-ai-images-amd64.tar
-```
+Unzip `tandem-ai-compose.zip` and run the commands below inside the unzipped folder. If you cloned this repo, skip the zip and run them from the repo root.
+
+**2. Load the images and start**
+
+- **SQLite:** one tar, the one for your machine
+
+  ```bash
+  podman load -i tandem-ai-images-amd64.tar
+  podman compose up -d
+  ```
+
+- **SQL Server:** both tars, amd64 only
+
+  ```bash
+  podman load -i tandem-ai-images-amd64.tar
+  podman load -i tandem-ai-backend-mssql-amd64.tar
+  podman compose -f compose.yml -f compose.mssql.yml up -d
+  ```
+
+**3. Open** <http://localhost:8080>
+
+> [!IMPORTANT]
+> The SQL Server tar holds only the backend. The web front end comes from `tandem-ai-images-amd64.tar`, so the SQL Server setup needs **both** tars loaded.
+
+> [!NOTE]
+> The SQLite image rebuilds its database from the seed data on every start. The SQL Server setup downloads SQL Server from Microsoft's registry on first start (internet needed), then creates and seeds its own database, so there is nothing to set up by hand.
 
 <details>
-<summary>Or build them yourself</summary>
+<summary>Or build the images yourself</summary>
 
 <br>
 
@@ -43,28 +65,12 @@ The script picks `podman` when it is installed, otherwise `docker`. Set `CONTAIN
 
 </details>
 
-**2. Start it**
-
-- SQLite image
-
-  ```bash
-  podman compose up -d
-  ```
-
-- SQL Server image (amd64 only)
-
-  ```bash
-  podman compose -f compose.yml -f compose.mssql.yml up -d
-  ```
-
-**3. Open** <http://localhost:8080>
-
-> [!NOTE]
-> The SQLite image rebuilds its database from the seed data on every start. The SQL Server variant creates and seeds its own database, so there is nothing to set up by hand.
-
 ---
 
 ## Run manually
+
+> [!WARNING]
+> On Windows 11, **Smart App Control** might block parts of the app from compiling or running, because Bun and uv download tools that Windows does not recognise. If that happens, either turn it off under *Windows Security → App & browser control → Smart App Control*, or use the Docker / Podman route above, which it does not affect.
 
 You need two tools:
 
