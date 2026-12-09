@@ -1,10 +1,15 @@
 """Shared test fixtures and small factories for building test data."""
 
 import itertools
+import os
 
 import pytest
 
-from app import db
+# The tests build throwaway SQLite databases. Force that engine here, before
+# app.config is read, so a DB_ENGINE=mssql left in the terminal cannot break them.
+os.environ["DB_ENGINE"] = "sqlite"
+
+from app import db  # noqa: E402
 
 _counter = itertools.count(1)
 
