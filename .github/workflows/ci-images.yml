@@ -1,12 +1,9 @@
 name: ci-images
 
-# Builds the container images and publishes them as tar files (workflow
-# artifacts). Load one with "podman load -i <file>", then "podman compose up -d".
-
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["*.*.*"]
   pull_request:
   workflow_dispatch:
 
@@ -19,8 +16,11 @@ concurrency:
 
 jobs:
   images:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Write access is only needed to create the release on a tag push.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -55,3 +55,13 @@ jobs:
           path: deploy/tandem-ai-backend-mssql-amd64.tar
           archive: false
           if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          fail_on_unmatched_files: true
+          files: |
+            deploy/tandem-ai-images-amd64.tar
+            deploy/tandem-ai-images-arm64.tar
+            deploy/tandem-ai-backend-mssql-amd64.tar
