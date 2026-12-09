@@ -1,0 +1,19 @@
+backend/tests/conftest.py
+  s_64566a752f61ce::t_738d67f2d629cf 4,8-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "890ca45f62f270783ba18aefb086c004129df2af",
+  "prompts": {},
+  "sessions": {
+    "s_64566a752f61ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e753931a-814d-4599-868a-5d8cd59bc59a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "unknown"
+    }
+  }
+}
