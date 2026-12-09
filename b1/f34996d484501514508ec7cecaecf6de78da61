@@ -1,0 +1,19 @@
+frontend/src/lib/assets/favicon.svg
+  s_4bcd25ab403315::t_6cc16819bcfa6f 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b1f34996d484501514508ec7cecaecf6de78da61",
+  "prompts": {},
+  "sessions": {
+    "s_4bcd25ab403315": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f9f6885c-7173-4003-b546-607363495ec7",
+        "model": "unknown"
+      },
+      "human_author": "unknown"
+    }
+  }
+}
