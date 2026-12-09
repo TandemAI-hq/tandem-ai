@@ -1,0 +1,19 @@
+README.md
+  s_3b208373aa675c::t_bd286c2f1c61ec 17,21,24,26,28,30,33,37,40-41,47-49,51-66,72-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2cfa6390c57fe55c1a86781742ee6d55b16e69ab",
+  "prompts": {},
+  "sessions": {
+    "s_3b208373aa675c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eef1ede7-b38d-4acc-9511-c1be94ff421d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "unknown"
+    }
+  }
+}
