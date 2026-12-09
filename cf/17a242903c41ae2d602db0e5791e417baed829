@@ -1,0 +1,21 @@
+.github/workflows/ci-images.yml
+  s_3b208373aa675c::t_ee37525301556b 59-75,85
+scripts/compose-bundle.md
+  s_3b208373aa675c::t_319e98dad7e284 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cf17a242903c41ae2d602db0e5791e417baed829",
+  "prompts": {},
+  "sessions": {
+    "s_3b208373aa675c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eef1ede7-b38d-4acc-9511-c1be94ff421d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "unknown"
+    }
+  }
+}
