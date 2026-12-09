@@ -56,6 +56,23 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      # The compose files, the SQL Server scripts they mount, and instructions:
+      # with the tars, enough to run everything without a source checkout.
+      - name: Bundle the compose files
+        run: |
+          mkdir -p bundle/tandem-ai/database
+          cp compose.yml compose.mssql.yml bundle/tandem-ai/
+          cp scripts/compose-bundle.md bundle/tandem-ai/README.md
+          cp -r database/mssql bundle/tandem-ai/database/
+          (cd bundle && zip -r ../deploy/tandem-ai-compose.zip tandem-ai)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tandem-ai-compose.zip
+          path: deploy/tandem-ai-compose.zip
+          archive: false
+          if-no-files-found: error
+
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
@@ -65,3 +82,4 @@ jobs:
             deploy/tandem-ai-images-amd64.tar
             deploy/tandem-ai-images-arm64.tar
             deploy/tandem-ai-backend-mssql-amd64.tar
+            deploy/tandem-ai-compose.zip
